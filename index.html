@@ -1,0 +1,3064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sentence Blast</title>
+<style>
+  :root {
+    --bg-1: #1a1430;
+    --bg-2: #241b3d;
+    --panel: #2c2547;
+    --slot-empty: #3a3358;
+    --board-bg: #241d3d;
+    --text: #f4f1ff;
+    --muted: #9d94c4;
+    --gold: #ffe14d;
+    --cyan: #4dd2ff;
+    --amber: #ff9f43;
+    --green: #5dff8f;
+    --red: #ff5d5d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(1200px 700px at 50% -10%, #352a5e 0%, var(--bg-2) 45%, var(--bg-1) 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+  body { touch-action: manipulation; }
+  #app {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 16px 14px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-size: clamp(22px, 6vw, 30px);
+    font-weight: 900;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    background: linear-gradient(120deg, #ffe14d 0%, #ff9f43 40%, #ff6dd8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  #level-bar {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .level-btn {
+    flex: 1;
+    border: 1px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.06);
+    color: var(--muted);
+    border-radius: 12px;
+    padding: 8px 6px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform .12s ease, background .2s ease, color .2s ease, border-color .2s ease;
+  }
+  .level-btn:hover { transform: translateY(-1px); color: var(--text); }
+  .level-btn:active { transform: scale(.97); }
+  .level-btn.active {
+    background: linear-gradient(120deg, #ffe14d 0%, #ff9f43 100%);
+    color: #2a1e10;
+    border-color: rgba(255,225,77,.8);
+    box-shadow: 0 4px 14px rgba(255,159,67,.35), inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  #daily-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.08);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .daily-stats {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .daily-stat strong { color: var(--gold); }
+  .daily-goal-done strong { color: var(--green); }
+  #reset-btn {
+    border: 1px solid rgba(255,255,255,.16);
+    background: rgba(255,255,255,.06);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  #reset-btn:hover { color: var(--text); border-color: rgba(255,93,93,.5); }
+  #badges-bar {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    border: 1px solid rgba(255,255,255,.10);
+    background: rgba(255,255,255,.04);
+    color: var(--muted);
+    opacity: .55;
+  }
+  .badge-pill.earned {
+    opacity: 1;
+    border-color: rgba(255,225,77,.55);
+    background: rgba(255,225,77,.14);
+    color: var(--gold);
+  }
+  .badge-star { color: var(--gold); font-size: 11px; }
+  header {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .pill {
+    flex: 1;
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 14px;
+    padding: 8px 8px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  }
+  .pill .lbl {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pill .val {
+    font-size: clamp(17px, 5vw, 23px);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--text);
+  }
+  .pill.score .val { color: var(--gold); }
+  .pill.best .val { color: var(--cyan); }
+  .pill.coins .val { color: var(--amber); }
+  #status-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  #hearts {
+    display: flex;
+    gap: 6px;
+    font-size: 24px;
+    align-items: center;
+    min-height: 32px;
+  }
+  .heart.full { color: var(--red); text-shadow: 0 0 10px rgba(255,93,93,.55); }
+  .heart.empty { color: #3a3358; }
+  .practice-pill {
+    cursor: pointer;
+    font-family: inherit;
+    border: 1px solid rgba(255,159,67,.45);
+    background: rgba(255,159,67,.14);
+    color: var(--amber);
+    border-radius: 12px;
+    padding: 8px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    transition: transform .12s ease, opacity .2s ease;
+  }
+  .practice-pill:hover { transform: translateY(-1px); }
+  .practice-pill:active { transform: scale(.96); }
+  .practice-pill[hidden] { display: none; }
+  #practice-banner {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    background: rgba(255,159,67,.16);
+    border: 1px solid rgba(255,159,67,.45);
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--amber);
+  }
+  #practice-banner[hidden] { display: none; }
+  #exit-practice-btn {
+    border: 1px solid rgba(255,255,255,.22);
+    background: rgba(0,0,0,.22);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .hint-pill {
+    cursor: pointer;
+    font-family: inherit;
+    color: inherit;
+    transition: opacity .2s ease, filter .2s ease, transform .12s ease;
+    min-width: 88px;
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 14px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  }
+  .hint-pill:hover { transform: translateY(-1px); }
+  .hint-pill:active { transform: scale(.96); }
+  .hint-pill .lbl { font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .hint-pill .val { font-size: clamp(17px, 5vw, 23px); font-weight: 800; line-height: 1.1; color: var(--gold); }
+  .hint-pill.disabled { opacity: .45; filter: grayscale(.7); pointer-events: none; transform: none; }
+  #progress {
+    width: 100%;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  #clue-card {
+    width: 100%;
+    background: linear-gradient(160deg, #322a52 0%, #241d3d 100%);
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 16px;
+    padding: 14px 14px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.10);
+  }
+  #clue-text {
+    font-size: clamp(18px, 5vw, 24px);
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.25;
+    flex: 1;
+  }
+  .listen-btns {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .listen-action {
+    flex-shrink: 0;
+    border: 1px solid rgba(77,210,255,.35);
+    background: rgba(77,210,255,.14);
+    color: var(--cyan);
+    border-radius: 12px;
+    padding: 10px 11px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform .12s ease, opacity .2s ease;
+  }
+  .listen-action.slow {
+    border-color: rgba(255,225,77,.35);
+    background: rgba(255,225,77,.12);
+    color: var(--gold);
+  }
+  .listen-action:active { transform: scale(.95); }
+  .listen-action:disabled { opacity: .4; cursor: default; }
+  #feedback {
+    width: 100%;
+    min-height: 44px;
+    text-align: center;
+    margin-bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .fb-correct {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--green);
+    text-shadow: 0 0 16px rgba(93,255,143,.45);
+  }
+  .fb-sentence {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--gold);
+    line-height: 1.3;
+  }
+  .fb-wrong {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ff9a9a;
+    line-height: 1.35;
+  }
+  .fb-wrong-pt {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffd0d0;
+    line-height: 1.3;
+  }
+  #show-answer-btn {
+    margin-top: 4px;
+    border: 1px solid rgba(255,225,77,.55);
+    background: rgba(255,225,77,.16);
+    color: var(--gold);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  #show-answer-btn:active { transform: scale(.96); }
+  .fb-answer {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--cyan);
+    margin-top: 2px;
+  }
+  #row {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  #row.shake { animation: shake .4s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+  .slot-box {
+    flex: 1 1 0;
+    min-width: 60px;
+    min-height: 64px;
+    background: rgba(255,255,255,.045);
+    border: 2px dashed rgba(255,255,255,.16);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px;
+    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+    position: relative;
+  }
+  #row[data-size="medium"] .slot-box {
+    flex: 1 1 calc(25% - 6px);
+    min-width: 72px;
+    max-width: calc(33.33% - 4px);
+  }
+  #row[data-size="large"] .slot-box {
+    flex: 1 1 calc(20% - 6px);
+    min-width: 66px;
+    max-width: calc(25% - 5px);
+  }
+  .slot-box.filled {
+    border-style: solid;
+    border-color: rgba(255,255,255,.14);
+    background: rgba(255,255,255,.07);
+  }
+  .slot-box.slot-correct {
+    border-style: solid;
+    border-color: var(--green);
+    background: rgba(93,255,143,.16);
+    box-shadow: 0 0 10px rgba(93,255,143,.25);
+  }
+  .slot-box.slot-wrong {
+    border-style: solid;
+    border-color: var(--red);
+    background: rgba(255,93,93,.22);
+    box-shadow: 0 0 12px rgba(255,93,93,.35);
+  }
+  .slot-box.hint-slot {
+    border-color: rgba(255,225,77,.9);
+    background: rgba(255,225,77,.18);
+    box-shadow: 0 0 14px rgba(255,225,77,.4), inset 0 0 10px rgba(255,225,77,.25);
+    animation: hintPulse 1.1s ease-in-out infinite;
+  }
+  .slot-box.clearing { animation: clearPulse .32s ease-in forwards; }
+  @keyframes clearPulse {
+    0% { transform: scale(1); filter: brightness(1); opacity: 1; }
+    45% { transform: scale(1.14); filter: brightness(1.9); }
+    100% { transform: scale(.15); filter: brightness(2.4); opacity: 0; }
+  }
+  @keyframes hintPulse {
+    0%, 100% { box-shadow: 0 0 10px rgba(255,225,77,.3), inset 0 0 8px rgba(255,225,77,.2); }
+    50% { box-shadow: 0 0 22px rgba(255,225,77,.65), inset 0 0 14px rgba(255,225,77,.4); }
+  }
+  .tile-in-slot {
+    font-size: clamp(14px, 3.6vw, 17px);
+    font-weight: 800;
+    color: var(--text);
+    background: linear-gradient(160deg, #3d3462 0%, #2c2547 100%);
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 10px;
+    padding: 8px 4px;
+    text-align: center;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    word-break: normal;
+    cursor: grab;
+    touch-action: none;
+    width: 100%;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .tile-in-slot:active { cursor: grabbing; }
+  .tile-in-slot.dragging { opacity: .22; }
+  #grammar-box {
+    width: 100%;
+    background: linear-gradient(160deg, #2d264d 0%, #201a38 100%);
+    border: 1px solid rgba(93,255,143,.38);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.35);
+    text-align: left;
+  }
+  #grammar-box[hidden] { display: none; }
+  .grammar-title {
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--green);
+    margin: 0 0 8px;
+  }
+  .grammar-line {
+    font-size: 14px;
+    line-height: 1.4;
+    margin: 4px 0;
+    color: var(--text);
+  }
+  .grammar-line strong { color: var(--gold); }
+  .grammar-line.mistake { color: #ff9a9a; }
+  #next-btn {
+    margin-top: 12px;
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: #2a1e10;
+    background: linear-gradient(120deg, #ffe14d 0%, #ff9f43 100%);
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(255,159,67,.35), inset 0 2px 0 rgba(255,255,255,.5);
+  }
+  #next-btn:active { transform: scale(.98); }
+  #tray {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    min-height: 64px;
+  }
+  .tile {
+    flex: 1 1 0;
+    min-width: 58px;
+    background: linear-gradient(160deg, #3d3462 0%, #2c2547 100%);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 14px;
+    padding: 8px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: grab;
+    touch-action: none;
+    position: relative;
+    transition: opacity .15s ease, transform .12s ease, box-shadow .2s ease;
+    min-height: 64px;
+  }
+  #tray[data-size="medium"] .tile {
+    flex: 1 1 calc(25% - 8px);
+    min-width: 72px;
+    max-width: calc(33.33% - 6px);
+  }
+  #tray[data-size="large"] .tile {
+    flex: 1 1 calc(20% - 8px);
+    min-width: 64px;
+    max-width: calc(25% - 6px);
+    padding: 6px 5px;
+  }
+  .tile:active { cursor: grabbing; }
+  .tile.dragging { opacity: .22; }
+  .tile.hint-pulse {
+    animation: hintPulse 1.1s ease-in-out infinite;
+    border-color: rgba(255,225,77,.9);
+  }
+  .tile-word {
+    font-size: clamp(14px, 3.8vw, 18px);
+    font-weight: 800;
+    color: var(--text);
+    text-align: center;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .speaker {
+    background: rgba(77,210,255,.12);
+    border: 1px solid rgba(77,210,255,.25);
+    color: var(--cyan);
+    border-radius: 8px;
+    font-size: 10px;
+    padding: 2px 7px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .speaker:active { transform: scale(.94); }
+  .speaker:disabled { opacity: .5; cursor: default; }
+  #grammar-notes-section {
+    width: 100%;
+    margin-top: 18px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 16px;
+    padding: 14px;
+  }
+  #grammar-notes-section h3 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--cyan);
+  }
+  #grammar-notes-empty {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0;
+  }
+  #grammar-notes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .note-card {
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    background: rgba(44,37,71,.75);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 12px;
+    padding: 10px 12px;
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color .15s ease, transform .1s ease;
+  }
+  .note-card:hover { border-color: rgba(77,210,255,.55); }
+  .note-card:active { transform: scale(.99); }
+  .note-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--gold);
+    margin-bottom: 3px;
+  }
+  .note-speak { font-size: 11px; color: var(--cyan); font-weight: 700; }
+  .note-meta { font-size: 12px; color: var(--muted); line-height: 1.35; }
+  .drag-clone {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    pointer-events: none;
+    background: linear-gradient(160deg, #4a3f78 0%, #332b55 100%);
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(14px, 4vw, 18px);
+    font-weight: 800;
+    color: var(--text);
+    box-shadow: 0 10px 22px rgba(0,0,0,.5);
+    opacity: .95;
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,.5));
+    user-select: none;
+    -webkit-user-select: none;
+    text-align: center;
+    padding: 8px 10px;
+    white-space: normal;
+  }
+  #fx {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 40;
+  }
+  .float-points {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    transform: translate(-50%, 0);
+    font-size: clamp(24px, 7vw, 34px);
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 2px 10px rgba(0,0,0,.6), 0 0 22px rgba(255,225,77,.45);
+    animation: floatUp 1s ease-out forwards;
+    white-space: nowrap;
+  }
+  @keyframes floatUp {
+    0% { transform: translate(-50%, 10px) scale(.7); opacity: 0; }
+    18% { opacity: 1; }
+    100% { transform: translate(-50%, -70px) scale(1.2); opacity: 0; }
+  }
+  .onfire-msg {
+    position: absolute;
+    left: 50%;
+    top: 30%;
+    transform: translate(-50%, 0);
+    font-size: clamp(16px, 5vw, 22px);
+    font-weight: 900;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--amber);
+    text-shadow: 0 2px 10px rgba(0,0,0,.7), 0 0 18px rgba(255,159,67,.5);
+    animation: comboIn 1.15s ease-out forwards;
+    white-space: nowrap;
+  }
+  @keyframes comboIn {
+    0% { transform: translate(-50%, 12px) scale(.6); opacity: 0; }
+    22% { transform: translate(-50%, 0) scale(1.12); opacity: 1; }
+    72% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -14px) scale(1); }
+  }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(14,9,28,.74);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .modal-backdrop[hidden] { display: none; }
+  .card {
+    background: linear-gradient(160deg, #322a52 0%, #241d3d 100%);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 22px;
+    padding: 24px 24px;
+    text-align: center;
+    max-width: 390px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
+    animation: popOverlay .35s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes popOverlay {
+    from { transform: scale(.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .card h2 {
+    margin: 0 0 8px;
+    font-size: 23px;
+    font-weight: 900;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    background: linear-gradient(120deg, #ffe14d, #ff6dd8);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .card p.modal-msg {
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--text);
+    margin: 6px 0 14px;
+  }
+  .new-best {
+    display: inline-block;
+    margin: 4px 0 10px;
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: linear-gradient(120deg, #ffe14d, #ff9f43);
+    color: #2a1e10;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    animation: newBestPulse 1s ease-in-out infinite;
+  }
+  @keyframes newBestPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+  }
+  .final-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 9px 4px;
+    border-top: 1px solid rgba(255,255,255,.10);
+  }
+  .final-row .lbl {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .final-row .val { font-size: 21px; font-weight: 800; }
+  .final-row .val.gold { color: var(--gold); }
+  .final-row .val.cyan { color: var(--cyan); }
+  .final-row .val.amber { color: var(--amber); }
+  .overlay-section {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,.10);
+    text-align: left;
+  }
+  .overlay-section h3 {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .overlay-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .review-item {
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .review-item strong { color: var(--gold); display: block; }
+  .review-item span { color: var(--muted); }
+  .modal-btn-primary {
+    margin-top: 14px;
+    width: 100%;
+    border: none;
+    border-radius: 14px;
+    padding: 13px 18px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: #2a1e10;
+    background: linear-gradient(120deg, #ffe14d 0%, #ff9f43 100%);
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(255,159,67,.35), inset 0 2px 0 rgba(255,255,255,.5);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .modal-btn-primary:hover { transform: translateY(-1px); }
+  .modal-btn-primary:active { transform: translateY(1px) scale(.98); }
+  .modal-btn-secondary {
+    margin-top: 10px;
+    width: 100%;
+    border: 1px solid rgba(255,255,255,.20);
+    border-radius: 14px;
+    padding: 11px 16px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--text);
+    background: rgba(255,255,255,.08);
+    cursor: pointer;
+  }
+  .modal-btn-secondary:active { transform: scale(.98); }
+  .modal-btn-secondary[hidden] { display: none; }
+  .modal-btn-danger {
+    background: rgba(255,93,93,.22);
+    border-color: rgba(255,93,93,.55);
+    color: #ffd0d0;
+  }
+  .overlay-level-picker {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .overlay-level-picker[hidden] { display: none; }
+  @media (max-height: 640px) {
+    #tray { min-height: 64px; }
+    .tile { min-height: 64px; }
+    .slot-box { min-height: 64px; }
+    h1 { margin-bottom: 8px; }
+    #feedback { min-height: 38px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>Sentence Blast</h1>
+  <div id="level-bar" role="tablist" aria-label="Difficulty Levels">
+    <button class="level-btn active" type="button" data-level="beginner">Beginner</button>
+    <button class="level-btn" type="button" data-level="intermediate">Intermediate</button>
+    <button class="level-btn" type="button" data-level="advanced">Advanced</button>
+  </div>
+  <div id="daily-bar">
+    <div class="daily-stats">
+      <span class="daily-stat" id="streak-stat">Streak: <strong>0 days</strong></span>
+      <span class="daily-stat" id="goal-stat">Today: <strong>0 of 5</strong></span>
+    </div>
+    <button id="reset-btn" type="button">Reset</button>
+  </div>
+  <div id="badges-bar" aria-label="Badges"></div>
+  <header>
+    <div class="pill score"><span class="lbl">Score</span><span class="val" id="score">0</span></div>
+    <div class="pill best"><span class="lbl">Best</span><span class="val" id="best">0</span></div>
+    <div class="pill coins"><span class="lbl">Savings</span><span class="val" id="coins">100</span></div>
+  </header>
+  <div id="status-row">
+    <div id="hearts" aria-label="Hearts"></div>
+    <button id="practice-btn" class="practice-pill" type="button" hidden>Practice mistakes</button>
+    <button id="hint-btn" class="hint-pill" type="button" aria-label="Hint"><span class="lbl">Hint</span><span class="val" id="hint-val">3</span></button>
+  </div>
+  <div id="practice-banner" hidden>
+    <span id="practice-banner-text">Practice Mistakes</span>
+    <button id="exit-practice-btn" type="button">Exit</button>
+  </div>
+  <div id="progress">Sentence 1 of 20</div>
+  <div id="clue-card">
+    <div id="clue-text">Eu sou feliz.</div>
+    <div class="listen-btns">
+      <button id="listen-btn" class="listen-action" type="button">Listen</button>
+      <button id="listen-slow-btn" class="listen-action slow" type="button">Slow</button>
+    </div>
+  </div>
+  <div id="feedback"></div>
+  <div id="row"></div>
+  <div id="grammar-box" hidden>
+    <div class="grammar-title">Why this works</div>
+    <div class="grammar-line"><strong>Pattern:</strong> <span id="gram-pattern"></span></div>
+    <div class="grammar-line"><strong>English:</strong> <span id="gram-en"></span></div>
+    <div class="grammar-line"><strong>Portuguese:</strong> <span id="gram-pt"></span></div>
+    <div class="grammar-line"><strong>Example:</strong> <span id="gram-ex"></span></div>
+    <div class="grammar-line mistake"><strong>Common mistake:</strong> <span id="gram-mistake"></span></div>
+    <button id="next-btn" type="button">Next Sentence</button>
+  </div>
+  <div id="tray"></div>
+  <section id="grammar-notes-section">
+    <h3>Grammar Notes</h3>
+    <p id="grammar-notes-empty">Complete a sentence to unlock its grammar note here.</p>
+    <div id="grammar-notes-list"></div>
+  </section>
+</div>
+<div id="fx"></div>
+<div id="continue-overlay" class="modal-backdrop" hidden>
+  <div class="card">
+    <h2>Welcome Back</h2>
+    <p class="modal-msg" id="continue-msg">Welcome back. Continue Beginner, Sentence 1 of 20</p>
+    <button id="continue-btn" class="modal-btn-primary" type="button">Continue</button>
+    <button id="start-over-btn" class="modal-btn-secondary" type="button">Start Over</button>
+  </div>
+</div>
+<div id="confirm-overlay" class="modal-backdrop" hidden>
+  <div class="card">
+    <h2 id="confirm-title">Start Over?</h2>
+    <p class="modal-msg" id="confirm-msg">Clear progress for this level only? Other levels and coins are kept.</p>
+    <button id="confirm-yes-btn" class="modal-btn-primary modal-btn-danger" type="button">Yes, Reset Level</button>
+    <button id="confirm-no-btn" class="modal-btn-secondary" type="button">Cancel</button>
+  </div>
+</div>
+<div id="overlay" class="modal-backdrop" hidden>
+  <div class="card">
+    <h2 id="overlay-title">Game Over</h2>
+    <div id="newBest" class="new-best" hidden>New Best!</div>
+    <div class="final-row"><span class="lbl">Score</span><span class="val gold" id="finalScore">0</span></div>
+    <div class="final-row"><span class="lbl">Best</span><span class="val cyan" id="finalBest">0</span></div>
+    <div class="final-row"><span class="lbl">Coins Saved</span><span class="val amber" id="finalCoins">0</span></div>
+    <div class="final-row"><span class="lbl">Sentences</span><span class="val" id="finalSentences">0 / 20</span></div>
+    <div id="overlay-badges-sec" class="overlay-section" hidden>
+      <h3>Badges Earned</h3>
+      <div id="overlay-badges" class="overlay-badges"></div>
+    </div>
+    <div id="overlay-missed-sec" class="overlay-section" hidden>
+      <h3>Review Mistakes</h3>
+      <div id="overlay-missed"></div>
+    </div>
+    <button id="overlay-practice-btn" class="modal-btn-secondary" type="button" hidden>Practice Mistakes</button>
+    <button id="again" class="modal-btn-primary" type="button">Play Again</button>
+    <button id="choose-level-btn" class="modal-btn-secondary" type="button">Choose Level</button>
+    <div id="overlay-level-picker" class="overlay-level-picker" hidden>
+      <button class="level-btn" type="button" data-pick-level="beginner">Beginner</button>
+      <button class="level-btn" type="button" data-pick-level="intermediate">Intermediate</button>
+      <button class="level-btn" type="button" data-pick-level="advanced">Advanced</button>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+
+// === LOGIC START ===
+const LEVEL_ORDER = ['beginner', 'intermediate', 'advanced'];
+const LEVEL_LABELS = {
+  beginner: 'Beginner',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced'
+};
+const BADGE_NAMES = ['Perfect Lesson', 'On Fire 3 Days', 'Sentence Master'];
+const SAVE_KEY = 'sentenceBlastSaveV2';
+const DAILY_GOAL_TARGET = 5;
+
+const SENTENCES_BY_LEVEL = {
+  "beginner": [
+    {
+      "en": "I am happy.",
+      "pt": "Eu sou feliz.",
+      "words": ["I", "am", "happy"],
+      "pattern": "I + am + adjective",
+      "explainEn": "Use am with I.",
+      "explainPt": "Use am com I.",
+      "example": "I am tired.",
+      "mistake": "Do not say: I is happy."
+    },
+    {
+      "en": "She likes coffee.",
+      "pt": "Ela gosta de cafe.",
+      "words": ["She", "likes", "coffee"],
+      "pattern": "She + verb + s",
+      "explainEn": "In present simple, he, she, it add s to the verb.",
+      "explainPt": "No presente simples, he, she, it ganham s no verbo.",
+      "example": "He likes tea.",
+      "mistake": "Do not say: She like coffee."
+    },
+    {
+      "en": "They are friends.",
+      "pt": "Eles sao amigos.",
+      "words": ["They", "are", "friends"],
+      "pattern": "They + are + noun",
+      "explainEn": "Use are with you, we, they.",
+      "explainPt": "Use are com you, we, they.",
+      "example": "We are friends.",
+      "mistake": "Do not say: They is friends."
+    },
+    {
+      "en": "He is my brother.",
+      "pt": "Ele e meu irmao.",
+      "words": ["He", "is", "my", "brother"],
+      "pattern": "He + is + my + noun",
+      "explainEn": "Use is with he, she, it. My comes before the noun.",
+      "explainPt": "Use is com he, she, it. My vem antes do substantivo.",
+      "example": "She is my sister.",
+      "mistake": "Do not say: He are my brother."
+    },
+    {
+      "en": "We like music.",
+      "pt": "Nos gostamos de musica.",
+      "words": ["We", "like", "music"],
+      "pattern": "We + verb",
+      "explainEn": "With we, the verb has no s.",
+      "explainPt": "Com we, o verbo nao tem s.",
+      "example": "We like pizza.",
+      "mistake": "Do not say: We likes music."
+    },
+    {
+      "en": "I have a dog.",
+      "pt": "Eu tenho um cachorro.",
+      "words": ["I", "have", "a", "dog"],
+      "pattern": "I + have + a + noun",
+      "explainEn": "Use a before a single countable noun.",
+      "explainPt": "Use a antes de um substantivo contavel no singular.",
+      "example": "I have a cat.",
+      "mistake": "Do not say: I have dog."
+    },
+    {
+      "en": "She is a teacher.",
+      "pt": "Ela e professora.",
+      "words": ["She", "is", "a", "teacher"],
+      "pattern": "She + is + a + job",
+      "explainEn": "Use a before a job in singular.",
+      "explainPt": "Use a antes de uma profissao no singular.",
+      "example": "He is a doctor.",
+      "mistake": "Do not say: She is teacher."
+    },
+    {
+      "en": "It is sunny today.",
+      "pt": "Hoje esta ensolarado.",
+      "words": ["It", "is", "sunny", "today"],
+      "pattern": "It + is + adjective + today",
+      "explainEn": "Use it for weather.",
+      "explainPt": "Use it para o tempo.",
+      "example": "It is cold today.",
+      "mistake": "Do not say: Today is sunny it."
+    },
+    {
+      "en": "You are my friend.",
+      "pt": "Voce e meu amigo.",
+      "words": ["You", "are", "my", "friend"],
+      "pattern": "You + are + my + noun",
+      "explainEn": "Use are with you, even for one person.",
+      "explainPt": "Use are com you, mesmo para uma pessoa.",
+      "example": "You are my teacher.",
+      "mistake": "Do not say: You is my friend."
+    },
+    {
+      "en": "He likes soccer.",
+      "pt": "Ele gosta de futebol.",
+      "words": ["He", "likes", "soccer"],
+      "pattern": "He + verb + s + noun",
+      "explainEn": "He takes likes, with s.",
+      "explainPt": "He usa likes, com s.",
+      "example": "He likes music.",
+      "mistake": "Do not say: He like soccer."
+    },
+    {
+      "en": "I drink water.",
+      "pt": "Eu bebo agua.",
+      "words": ["I", "drink", "water"],
+      "pattern": "I + verb + noun",
+      "explainEn": "With I, the verb has no s.",
+      "explainPt": "Com I, o verbo nao tem s.",
+      "example": "I drink milk.",
+      "mistake": "Do not say: I drinks water."
+    },
+    {
+      "en": "She has a cat.",
+      "pt": "Ela tem um gato.",
+      "words": ["She", "has", "a", "cat"],
+      "pattern": "She + has + a + noun",
+      "explainEn": "She uses has, not have.",
+      "explainPt": "She usa has, nao have.",
+      "example": "He has a car.",
+      "mistake": "Do not say: She have a cat."
+    },
+    {
+      "en": "We are happy today.",
+      "pt": "Nos estamos felizes hoje.",
+      "words": ["We", "are", "happy", "today"],
+      "pattern": "We + are + adjective + today",
+      "explainEn": "Today goes at the end.",
+      "explainPt": "Today vai no fim.",
+      "example": "We are tired today.",
+      "mistake": "Do not say: We is happy today."
+    },
+    {
+      "en": "They like pizza.",
+      "pt": "Eles gostam de pizza.",
+      "words": ["They", "like", "pizza"],
+      "pattern": "They + verb",
+      "explainEn": "With they, the verb has no s.",
+      "explainPt": "Com they, o verbo nao tem s.",
+      "example": "They like music.",
+      "mistake": "Do not say: They likes pizza."
+    },
+    {
+      "en": "I am a student.",
+      "pt": "Eu sou estudante.",
+      "words": ["I", "am", "a", "student"],
+      "pattern": "I + am + a + noun",
+      "explainEn": "Use a before a single noun.",
+      "explainPt": "Use a antes de um substantivo no singular.",
+      "example": "I am a teacher.",
+      "mistake": "Do not say: I am student."
+    },
+    {
+      "en": "He is very tall.",
+      "pt": "Ele e muito alto.",
+      "words": ["He", "is", "very", "tall"],
+      "pattern": "He + is + very + adjective",
+      "explainEn": "Very comes before the adjective.",
+      "explainPt": "Very vem antes do adjetivo.",
+      "example": "She is very happy.",
+      "mistake": "Do not say: He is tall very."
+    },
+    {
+      "en": "She drinks milk.",
+      "pt": "Ela bebe leite.",
+      "words": ["She", "drinks", "milk"],
+      "pattern": "She + verb + s + noun",
+      "explainEn": "She takes drinks, with s.",
+      "explainPt": "She usa drinks, com s.",
+      "example": "He drinks water.",
+      "mistake": "Do not say: She drink milk."
+    },
+    {
+      "en": "We have two books.",
+      "pt": "Nos temos dois livros.",
+      "words": ["We", "have", "two", "books"],
+      "pattern": "We + have + number + noun",
+      "explainEn": "Use the plural noun after a number.",
+      "explainPt": "Use o substantivo no plural depois do numero.",
+      "example": "We have three pens.",
+      "mistake": "Do not say: We have two book."
+    },
+    {
+      "en": "It is a red car.",
+      "pt": "E um carro vermelho.",
+      "words": ["It", "is", "a", "red", "car"],
+      "pattern": "It + is + a + adjective + noun",
+      "explainEn": "The adjective comes before the noun.",
+      "explainPt": "O adjetivo vem antes do substantivo.",
+      "example": "It is a blue house.",
+      "mistake": "Do not say: It is a car red."
+    },
+    {
+      "en": "You like English.",
+      "pt": "Voce gosta de ingles.",
+      "words": ["You", "like", "English"],
+      "pattern": "You + verb + noun",
+      "explainEn": "With you, the verb has no s.",
+      "explainPt": "Com you, o verbo nao tem s.",
+      "example": "You like music.",
+      "mistake": "Do not say: You likes English."
+    }
+  ],
+  "intermediate": [
+    {
+      "en": "I went to school yesterday.",
+      "pt": "Eu fui para a escola ontem.",
+      "words": ["I", "went", "to", "school", "yesterday"],
+      "pattern": "Subject + went + to + place + yesterday",
+      "explainEn": "Went is the past of go. Yesterday goes at the end.",
+      "explainPt": "Went e o passado de go. Yesterday vai no fim.",
+      "example": "I went home yesterday.",
+      "mistake": "Do not say: I go to school yesterday."
+    },
+    {
+      "en": "She is reading a book now.",
+      "pt": "Ela esta lendo um livro agora.",
+      "words": ["She", "is", "reading", "a", "book", "now"],
+      "pattern": "She + is + verb + ing + now",
+      "explainEn": "Present continuous is be + verb ing, for now.",
+      "explainPt": "Presente continuo e be + verbo ing, para agora.",
+      "example": "He is eating now.",
+      "mistake": "Do not say: She reading a book now."
+    },
+    {
+      "en": "We will travel tomorrow.",
+      "pt": "Nos vamos viajar amanha.",
+      "words": ["We", "will", "travel", "tomorrow"],
+      "pattern": "We + will + verb",
+      "explainEn": "Will + verb is future, no s, no to.",
+      "explainPt": "Will + verbo e futuro, sem s, sem to.",
+      "example": "I will call tomorrow.",
+      "mistake": "Do not say: We will to travel tomorrow."
+    },
+    {
+      "en": "They played soccer last Sunday.",
+      "pt": "Eles jogaram futebol no domingo passado.",
+      "words": ["They", "played", "soccer", "last", "Sunday"],
+      "pattern": "Subject + verb + ed + last + time",
+      "explainEn": "Regular past adds ed.",
+      "explainPt": "Passado regular ganha ed.",
+      "example": "They watched TV last night.",
+      "mistake": "Do not say: They play soccer last Sunday."
+    },
+    {
+      "en": "He does not like coffee.",
+      "pt": "Ele nao gosta de cafe.",
+      "words": ["He", "does", "not", "like", "coffee"],
+      "pattern": "He + does not + verb",
+      "explainEn": "After does not, the verb has no s.",
+      "explainPt": "Depois de does not, o verbo nao tem s.",
+      "example": "She does not like tea.",
+      "mistake": "Do not say: He does not likes coffee."
+    },
+    {
+      "en": "Where do you live?",
+      "pt": "Onde voce mora?",
+      "words": ["Where", "do", "you", "live"],
+      "pattern": "Where + do + you + verb",
+      "explainEn": "Questions start with Where, then do, then the subject.",
+      "explainPt": "Perguntas comecam com Where, depois do, depois o sujeito.",
+      "example": "Where do you work?",
+      "mistake": "Do not say: Where you live?"
+    },
+    {
+      "en": "I am taller than my brother.",
+      "pt": "Eu sou mais alto que meu irmao.",
+      "words": ["I", "am", "taller", "than", "my", "brother"],
+      "pattern": "taller + than",
+      "explainEn": "Comparatives add er, then than.",
+      "explainPt": "Comparativos ganham er, depois than.",
+      "example": "She is taller than me.",
+      "mistake": "Do not say: I am more taller than my brother."
+    },
+    {
+      "en": "She bought a new dress yesterday.",
+      "pt": "Ela comprou um vestido novo ontem.",
+      "words": ["She", "bought", "a", "new", "dress", "yesterday"],
+      "pattern": "She + bought + a + new + noun",
+      "explainEn": "Bought is the past of buy. New comes before the noun.",
+      "explainPt": "Bought e o passado de buy. New vem antes do substantivo.",
+      "example": "He bought a new car yesterday.",
+      "mistake": "Do not say: She buyed a new dress yesterday."
+    },
+    {
+      "en": "We are going to the beach.",
+      "pt": "Nos estamos indo para a praia.",
+      "words": ["We", "are", "going", "to", "the", "beach"],
+      "pattern": "We + are + going to + place",
+      "explainEn": "Going to is a future plan, with to + the.",
+      "explainPt": "Going to e um plano futuro, com to + the.",
+      "example": "We are going to school.",
+      "mistake": "Do not say: We are going beach."
+    },
+    {
+      "en": "Did you watch the movie?",
+      "pt": "Voce assistiu ao filme?",
+      "words": ["Did", "you", "watch", "the", "movie"],
+      "pattern": "Did + you + verb",
+      "explainEn": "After did, the verb is in base form, no ed.",
+      "explainPt": "Depois de did, o verbo fica na forma base, sem ed.",
+      "example": "Did you see it?",
+      "mistake": "Do not say: Did you watched the movie?"
+    },
+    {
+      "en": "He works in a big office.",
+      "pt": "Ele trabalha em um escritorio grande.",
+      "words": ["He", "works", "in", "a", "big", "office"],
+      "pattern": "He + works + in + a + adjective + noun",
+      "explainEn": "Use in for a place, big before office.",
+      "explainPt": "Use in para lugar, big antes de office.",
+      "example": "She works in a small shop.",
+      "mistake": "Do not say: He work in a big office."
+    },
+    {
+      "en": "I have lived here for five years.",
+      "pt": "Eu moro aqui ha cinco anos.",
+      "words": ["I", "have", "lived", "here", "for", "five", "years"],
+      "pattern": "I + have + lived + for + time",
+      "explainEn": "Present perfect is have + past participle, with for + time.",
+      "explainPt": "Present perfect e have + participio, com for + tempo.",
+      "example": "I have lived here for two years.",
+      "mistake": "Do not say: I have live here for five years."
+    },
+    {
+      "en": "She always drinks water in the morning.",
+      "pt": "Ela sempre bebe agua de manha.",
+      "words": ["She", "always", "drinks", "water", "in", "the", "morning"],
+      "pattern": "She + always + verb + s",
+      "explainEn": "Always goes before the verb.",
+      "explainPt": "Always vai antes do verbo.",
+      "example": "He always eats breakfast.",
+      "mistake": "Do not say: She drinks always water."
+    },
+    {
+      "en": "They are watching TV now.",
+      "pt": "Eles estao assistindo TV agora.",
+      "words": ["They", "are", "watching", "TV", "now"],
+      "pattern": "They + are + verb + ing + now",
+      "explainEn": "Are + verb ing is present continuous for they.",
+      "explainPt": "Are + verbo ing e presente continuo para they.",
+      "example": "We are eating now.",
+      "mistake": "Do not say: They watching TV now."
+    },
+    {
+      "en": "My father cooks dinner every day.",
+      "pt": "Meu pai cozinha o jantar todos os dias.",
+      "words": ["My", "father", "cooks", "dinner", "every", "day"],
+      "pattern": "My father + cooks + every day",
+      "explainEn": "Father is he, so the verb adds s.",
+      "explainPt": "Father e he, entao o verbo ganha s.",
+      "example": "My mother works every day.",
+      "mistake": "Do not say: My father cook dinner every day."
+    },
+    {
+      "en": "We did not go to school yesterday.",
+      "pt": "Nos nao fomos para a escola ontem.",
+      "words": ["We", "did", "not", "go", "to", "school", "yesterday"],
+      "pattern": "We + did not + go",
+      "explainEn": "After did not, the verb is in base form, go not went.",
+      "explainPt": "Depois de did not, o verbo fica na base, go e nao went.",
+      "example": "I did not go yesterday.",
+      "mistake": "Do not say: We did not went to school yesterday."
+    },
+    {
+      "en": "What time does the bus leave?",
+      "pt": "A que horas o onibus sai?",
+      "words": ["What", "time", "does", "the", "bus", "leave"],
+      "pattern": "What time + does + subject + verb",
+      "explainEn": "With he, she, it, questions use does, and the verb has no s.",
+      "explainPt": "Com he, she, it, perguntas usam does, e o verbo nao tem s.",
+      "example": "What time does she arrive?",
+      "mistake": "Do not say: What time does the bus leaves?"
+    },
+    {
+      "en": "I like to read books at night.",
+      "pt": "Eu gosto de ler livros a noite.",
+      "words": ["I", "like", "to", "read", "books", "at", "night"],
+      "pattern": "like + to + verb",
+      "explainEn": "Like to + verb is a habit. At night is a fixed phrase.",
+      "explainPt": "Like to + verbo e um habito. At night e uma expressao fixa.",
+      "example": "I like to swim in the morning.",
+      "mistake": "Do not say: I like to read books in night."
+    },
+    {
+      "en": "He is the best student in class.",
+      "pt": "Ele e o melhor aluno da turma.",
+      "words": ["He", "is", "the", "best", "student", "in", "class"],
+      "pattern": "the + best + noun",
+      "explainEn": "Best is the superlative of good. Use the before it.",
+      "explainPt": "Best e o superlativo de good. Use the antes.",
+      "example": "She is the best singer.",
+      "mistake": "Do not say: He is best student in class."
+    },
+    {
+      "en": "She will call you later.",
+      "pt": "Ela vai ligar para voce mais tarde.",
+      "words": ["She", "will", "call", "you", "later"],
+      "pattern": "She + will + verb + later",
+      "explainEn": "Will + verb is future. Later goes at the end.",
+      "explainPt": "Will + verbo e futuro. Later vai no fim.",
+      "example": "I will call you later.",
+      "mistake": "Do not say: She will calls you later."
+    }
+  ],
+  "advanced": [
+    {
+      "en": "If I had more time, I would travel the world.",
+      "pt": "Se eu tivesse mais tempo, eu viajaria pelo mundo.",
+      "words": ["If", "I", "had", "more", "time", "I", "would", "travel", "the", "world"],
+      "pattern": "If + past, would + verb",
+      "explainEn": "Second conditional is if + past, would + verb, for an unreal present.",
+      "explainPt": "Second conditional e if + passado, would + verbo, para um presente irreal.",
+      "example": "If I had money, I would buy a car.",
+      "mistake": "Do not say: If I have more time, I would travel."
+    },
+    {
+      "en": "The book was written by a famous author.",
+      "pt": "O livro foi escrito por um autor famoso.",
+      "words": ["The", "book", "was", "written", "by", "a", "famous", "author"],
+      "pattern": "was + written + by",
+      "explainEn": "Passive is be + past participle, by shows who did it.",
+      "explainPt": "Passiva e be + participio, by mostra quem fez.",
+      "example": "The house was built in 1990.",
+      "mistake": "Do not say: The book was wrote by a famous author."
+    },
+    {
+      "en": "I have been studying English for three years.",
+      "pt": "Eu estudo ingles ha tres anos.",
+      "words": ["I", "have", "been", "studying", "English", "for", "three", "years"],
+      "pattern": "have + been + verb + ing + for",
+      "explainEn": "Present perfect continuous is have been + verb ing, with for + time.",
+      "explainPt": "Present perfect continuous e have been + verbo ing, com for + tempo.",
+      "example": "I have been working here for two years.",
+      "mistake": "Do not say: I have been study English for three years."
+    },
+    {
+      "en": "She asked me if I wanted some coffee.",
+      "pt": "Ela me perguntou se eu queria um cafe.",
+      "words": ["She", "asked", "me", "if", "I", "wanted", "some", "coffee"],
+      "pattern": "asked + if + past",
+      "explainEn": "Reported questions use if, and the verb moves back one tense.",
+      "explainPt": "Perguntas indiretas usam if, e o verbo volta um tempo.",
+      "example": "He asked if I was ready.",
+      "mistake": "Do not say: She asked me if I want some coffee."
+    },
+    {
+      "en": "By the time you arrive, I will have finished.",
+      "pt": "Quando voce chegar, eu ja terei terminado.",
+      "words": ["By", "the", "time", "you", "arrive", "I", "will", "have", "finished"],
+      "pattern": "will + have + finished",
+      "explainEn": "Future perfect is will have + past participle, for before a future time.",
+      "explainPt": "Future perfect e will have + participio, para antes de um tempo futuro.",
+      "example": "By 2030, I will have finished school.",
+      "mistake": "Do not say: By the time you arrive, I will finish."
+    },
+    {
+      "en": "He gave up smoking last year.",
+      "pt": "Ele parou de fumar no ano passado.",
+      "words": ["He", "gave", "up", "smoking", "last", "year"],
+      "pattern": "gave up + verb + ing",
+      "explainEn": "Give up is a phrasal verb, it means stop, and takes verb ing.",
+      "explainPt": "Give up e um phrasal verb, significa parar, e usa verbo ing.",
+      "example": "She gave up drinking.",
+      "mistake": "Do not say: He gave up to smoke last year."
+    },
+    {
+      "en": "The project must be completed by Friday.",
+      "pt": "O projeto deve ser concluido ate sexta-feira.",
+      "words": ["The", "project", "must", "be", "completed", "by", "Friday"],
+      "pattern": "must + be + completed + by",
+      "explainEn": "Passive with must is must be + past participle.",
+      "explainPt": "Passiva com must e must be + participio.",
+      "example": "The report must be sent by Monday.",
+      "mistake": "Do not say: The project must complete by Friday."
+    },
+    {
+      "en": "Although it was raining, we went for a walk.",
+      "pt": "Embora estivesse chovendo, nos fomos passear.",
+      "words": ["Although", "it", "was", "raining", "we", "went", "for", "a", "walk"],
+      "pattern": "Although + past, past",
+      "explainEn": "Although means despite, and the second clause is still past.",
+      "explainPt": "Although significa apesar de, e a segunda parte continua no passado.",
+      "example": "Although he was tired, he worked.",
+      "mistake": "Do not say: Although it was raining, but we went for a walk."
+    },
+    {
+      "en": "I wish I could speak English fluently.",
+      "pt": "Eu gostaria de falar ingles fluentemente.",
+      "words": ["I", "wish", "I", "could", "speak", "English", "fluently"],
+      "pattern": "wish + could + verb",
+      "explainEn": "Wish + could is for a wish about now.",
+      "explainPt": "Wish + could e para um desejo sobre agora.",
+      "example": "I wish I could swim.",
+      "mistake": "Do not say: I wish I can speak English fluently."
+    },
+    {
+      "en": "She has just finished reading that long novel.",
+      "pt": "Ela acabou de terminar de ler aquele romance longo.",
+      "words": ["She", "has", "just", "finished", "reading", "that", "long", "novel"],
+      "pattern": "has + just + finished + verb + ing",
+      "explainEn": "Just goes between has and the verb, for very recent past.",
+      "explainPt": "Just vai entre has e o verbo, para passado muito recente.",
+      "example": "He has just arrived.",
+      "mistake": "Do not say: She has finished just reading that novel."
+    },
+    {
+      "en": "If you study every day, you will improve quickly.",
+      "pt": "Se voce estudar todos os dias, voce vai melhorar rapido.",
+      "words": ["If", "you", "study", "every", "day", "you", "will", "improve", "quickly"],
+      "pattern": "If + present, will + verb",
+      "explainEn": "First conditional is if + present, will + verb, for a real future.",
+      "explainPt": "First conditional e if + presente, will + verbo, para um futuro real.",
+      "example": "If it rains, we will stay home.",
+      "mistake": "Do not say: If you will study every day, you will improve."
+    },
+    {
+      "en": "The meeting was cancelled because of the storm.",
+      "pt": "A reuniao foi cancelada por causa da tempestade.",
+      "words": ["The", "meeting", "was", "cancelled", "because", "of", "the", "storm"],
+      "pattern": "was + cancelled + because of",
+      "explainEn": "Passive was + past participle, because of + noun.",
+      "explainPt": "Passiva was + participio, because of + substantivo.",
+      "example": "The flight was delayed because of fog.",
+      "mistake": "Do not say: The meeting was cancel because of the storm."
+    },
+    {
+      "en": "He turned off the lights before he left.",
+      "pt": "Ele apagou as luzes antes de sair.",
+      "words": ["He", "turned", "off", "the", "lights", "before", "he", "left"],
+      "pattern": "turned off + noun + before + past",
+      "explainEn": "Turn off is a separable phrasal verb, the noun goes between turn and off, or after.",
+      "explainPt": "Turn off e um phrasal verb separavel, o substantivo vai no meio ou depois.",
+      "example": "She turned off the TV.",
+      "mistake": "Do not say: He turned the lights off before he leave."
+    },
+    {
+      "en": "I would rather stay home than go out tonight.",
+      "pt": "Eu prefiro ficar em casa do que sair hoje a noite.",
+      "words": ["I", "would", "rather", "stay", "home", "than", "go", "out", "tonight"],
+      "pattern": "would rather + verb + than + verb",
+      "explainEn": "Would rather is a preference, with than for the other choice.",
+      "explainPt": "Would rather e uma preferencia, com than para a outra escolha.",
+      "example": "I would rather walk than drive.",
+      "mistake": "Do not say: I would rather to stay home than go out."
+    },
+    {
+      "en": "She has been working here since 2020.",
+      "pt": "Ela trabalha aqui desde 2020.",
+      "words": ["She", "has", "been", "working", "here", "since", "2020"],
+      "pattern": "has been + verb + ing + since",
+      "explainEn": "Use since + a point in time, for + a period.",
+      "explainPt": "Use since + um ponto no tempo, for + um periodo.",
+      "example": "I have lived here since 2019.",
+      "mistake": "Do not say: She has been working here for 2020."
+    },
+    {
+      "en": "The teacher told us to do our homework.",
+      "pt": "O professor nos disse para fazer a licao de casa.",
+      "words": ["The", "teacher", "told", "us", "to", "do", "our", "homework"],
+      "pattern": "told + us + to + verb",
+      "explainEn": "Tell + person + to + verb is an instruction.",
+      "explainPt": "Tell + pessoa + to + verbo e uma instrucao.",
+      "example": "She told me to wait.",
+      "mistake": "Do not say: The teacher told us do our homework."
+    },
+    {
+      "en": "If I were you, I would take the job.",
+      "pt": "Se eu fosse voce, eu aceitaria o emprego.",
+      "words": ["If", "I", "were", "you", "I", "would", "take", "the", "job"],
+      "pattern": "If + were, would + verb",
+      "explainEn": "In second conditional, I uses were, not was.",
+      "explainPt": "No second conditional, I usa were, nao was.",
+      "example": "If I were rich, I would travel.",
+      "mistake": "Do not say: If I was you, I would take the job."
+    },
+    {
+      "en": "We need to figure out this problem together.",
+      "pt": "Nos precisamos resolver este problema juntos.",
+      "words": ["We", "need", "to", "figure", "out", "this", "problem", "together"],
+      "pattern": "figure out + noun",
+      "explainEn": "Figure out is a phrasal verb, it means solve or understand.",
+      "explainPt": "Figure out e um phrasal verb, significa resolver ou entender.",
+      "example": "Can you figure out this question?",
+      "mistake": "Do not say: We need figure out this problem together."
+    },
+    {
+      "en": "He was driving home when the phone rang.",
+      "pt": "Ele estava dirigindo para casa quando o telefone tocou.",
+      "words": ["He", "was", "driving", "home", "when", "the", "phone", "rang"],
+      "pattern": "was + verb + ing + when + past",
+      "explainEn": "Past continuous is was + verb ing, interrupted by when + past simple.",
+      "explainPt": "Past continuous e was + verbo ing, interrompido por when + passado simples.",
+      "example": "I was sleeping when she called.",
+      "mistake": "Do not say: He was drive home when the phone rang."
+    },
+    {
+      "en": "She will have worked here for ten years.",
+      "pt": "Ela tera trabalhado aqui por dez anos.",
+      "words": ["She", "will", "have", "worked", "here", "for", "ten", "years"],
+      "pattern": "will + have + worked + for",
+      "explainEn": "Future perfect is will have + past participle, with for + time.",
+      "explainPt": "Future perfect e will have + participio, com for + tempo.",
+      "example": "By 2030, I will have lived here for five years.",
+      "mistake": "Do not say: She will have work here for ten years."
+    }
+  ]
+};
+
+const SENTENCES = SENTENCES_BY_LEVEL.beginner;
+
+function shuffle(arr, rng) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+function remainingWords(sentence, slots) {
+  const counts = {};
+  for (let i = 0; i < slots.length; i++) {
+    const w = slots[i];
+    if (w) counts[w] = (counts[w] || 0) + 1;
+  }
+  const rem = [];
+  for (let i = 0; i < sentence.words.length; i++) {
+    const w = sentence.words[i];
+    if (counts[w] > 0) {
+      counts[w] -= 1;
+    } else {
+      rem.push(w);
+    }
+  }
+  return rem;
+}
+
+function firstWrongOrEmptySlot(words, slots) {
+  for (let i = 0; i < words.length; i++) {
+    if (slots[i] !== words[i]) return i;
+  }
+  return -1;
+}
+
+function nextCorrectWord(words, slots) {
+  const i = firstWrongOrEmptySlot(words, slots);
+  return i < 0 ? null : words[i];
+}
+
+function buildTray(remaining, rng) {
+  return shuffle(remaining, rng);
+}
+
+function isRowCorrect(sentence, slots) {
+  for (let i = 0; i < sentence.words.length; i++) {
+    if (slots[i] !== sentence.words[i]) return false;
+  }
+  return true;
+}
+
+function allSlotsFilled(sentence, slots) {
+  for (let i = 0; i < sentence.words.length; i++) {
+    if (!slots[i]) return false;
+  }
+  return true;
+}
+
+function ttsParams(text, rate) {
+  return { lang: 'en-US', rate: rate === undefined ? 0.85 : rate, pitch: 1.0, volume: 1.0 };
+}
+
+function localDateString(d) {
+  const dt = d || new Date();
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const day = String(dt.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + day;
+}
+
+function daysBetween(dateA, dateB) {
+  if (!dateA || !dateB) return 0;
+  const pa = dateA.split('-').map(Number);
+  const pb = dateB.split('-').map(Number);
+  const ta = Date.UTC(pa[0], pa[1] - 1, pa[2]);
+  const tb = Date.UTC(pb[0], pb[1] - 1, pb[2]);
+  return Math.round((tb - ta) / 86400000);
+}
+
+function createDefaultLevelSave() {
+  return {
+    sentenceIndex: 0,
+    completed: [],
+    missed: [],
+    score: 0,
+    best: 0,
+    hearts: 3,
+    hintsLeft: 3,
+    streak: 0,
+    wrongCountThisRun: 0,
+    won: false,
+    over: false,
+    everCompleted: false,
+    slots: [],
+    tray: [],
+    awardedCounts: {},
+    wrongTries: 0,
+    answerRevealed: false
+  };
+}
+
+function createDefaultSave() {
+  return {
+    version: 2,
+    level: 'beginner',
+    coins: 100,
+    badges: [],
+    dailyStreak: 0,
+    lastPlayedDate: null,
+    xpToday: 0,
+    dailyGoalCount: 0,
+    dailyGoalDate: null,
+    lastHeartRefillDate: null,
+    levels: {
+      beginner: createDefaultLevelSave(),
+      intermediate: createDefaultLevelSave(),
+      advanced: createDefaultLevelSave()
+    }
+  };
+}
+
+function syncDailyState(save, todayStr) {
+  if (save.dailyGoalDate !== todayStr) {
+    save.dailyGoalCount = 0;
+    save.xpToday = 0;
+    save.dailyGoalDate = todayStr;
+  }
+  if (save.lastPlayedDate && daysBetween(save.lastPlayedDate, todayStr) > 1) {
+    save.dailyStreak = 0;
+  }
+  if (save.lastHeartRefillDate !== todayStr) {
+    for (const lvl of LEVEL_ORDER) {
+      if (save.levels[lvl]) {
+        save.levels[lvl].hearts = 3;
+        if (!save.levels[lvl].won) save.levels[lvl].over = false;
+      }
+    }
+    save.lastHeartRefillDate = todayStr;
+  }
+}
+
+function recordDailyProgress(save, todayStr) {
+  syncDailyState(save, todayStr);
+  save.dailyGoalCount += 1;
+  save.xpToday += 10;
+  if (save.lastPlayedDate !== todayStr) {
+    if (save.lastPlayedDate && daysBetween(save.lastPlayedDate, todayStr) === 1) {
+      save.dailyStreak += 1;
+    } else {
+      save.dailyStreak = 1;
+    }
+    save.lastPlayedDate = todayStr;
+  }
+}
+
+function evaluateBadges(save, activeLevelKey) {
+  const badges = new Set(save.badges || []);
+  const activeLvl = save.levels[activeLevelKey];
+  if (activeLvl && activeLvl.won && activeLvl.wrongCountThisRun === 0) {
+    badges.add('Perfect Lesson');
+  }
+  if ((save.dailyStreak || 0) >= 3) {
+    badges.add('On Fire 3 Days');
+  }
+  const allDone = LEVEL_ORDER.every(k => {
+    const l = save.levels[k];
+    return l && (l.everCompleted || (l.completed && l.completed.length >= SENTENCES_BY_LEVEL[k].length));
+  });
+  if (allDone) {
+    badges.add('Sentence Master');
+  }
+  save.badges = BADGE_NAMES.filter(b => badges.has(b));
+}
+
+function continuePromptText(save) {
+  const lvl = LEVEL_ORDER.includes(save.level) ? save.level : 'beginner';
+  const lvlSave = save.levels[lvl] || createDefaultLevelSave();
+  const sentences = SENTENCES_BY_LEVEL[lvl];
+  const idx = Math.min(Math.max(0, lvlSave.sentenceIndex || 0), sentences.length - 1);
+  return 'Welcome back. Continue ' + LEVEL_LABELS[lvl] + ', Sentence ' + (idx + 1) + ' of ' + sentences.length;
+}
+// === LOGIC END ===
+
+// === DOM / GAME ===
+const appEl = document.getElementById('app');
+const levelBarEl = document.getElementById('level-bar');
+const streakStatEl = document.getElementById('streak-stat');
+const goalStatEl = document.getElementById('goal-stat');
+const resetBtn = document.getElementById('reset-btn');
+const badgesBarEl = document.getElementById('badges-bar');
+const scoreEl = document.getElementById('score');
+const bestEl = document.getElementById('best');
+const coinsEl = document.getElementById('coins');
+const heartsEl = document.getElementById('hearts');
+const practiceBtn = document.getElementById('practice-btn');
+const practiceBannerEl = document.getElementById('practice-banner');
+const practiceBannerTextEl = document.getElementById('practice-banner-text');
+const exitPracticeBtn = document.getElementById('exit-practice-btn');
+const hintBtn = document.getElementById('hint-btn');
+const hintValEl = document.getElementById('hint-val');
+const progressEl = document.getElementById('progress');
+const clueTextEl = document.getElementById('clue-text');
+const listenBtn = document.getElementById('listen-btn');
+const listenSlowBtn = document.getElementById('listen-slow-btn');
+const feedbackEl = document.getElementById('feedback');
+const rowEl = document.getElementById('row');
+const grammarBoxEl = document.getElementById('grammar-box');
+const gramPatternEl = document.getElementById('gram-pattern');
+const gramEnEl = document.getElementById('gram-en');
+const gramPtEl = document.getElementById('gram-pt');
+const gramExEl = document.getElementById('gram-ex');
+const gramMistakeEl = document.getElementById('gram-mistake');
+const nextBtn = document.getElementById('next-btn');
+const trayEl = document.getElementById('tray');
+const grammarNotesEmptyEl = document.getElementById('grammar-notes-empty');
+const grammarNotesListEl = document.getElementById('grammar-notes-list');
+const fxEl = document.getElementById('fx');
+
+const continueOverlayEl = document.getElementById('continue-overlay');
+const continueMsgEl = document.getElementById('continue-msg');
+const continueBtn = document.getElementById('continue-btn');
+const startOverBtn = document.getElementById('start-over-btn');
+
+const confirmOverlayEl = document.getElementById('confirm-overlay');
+const confirmTitleEl = document.getElementById('confirm-title');
+const confirmMsgEl = document.getElementById('confirm-msg');
+const confirmYesBtn = document.getElementById('confirm-yes-btn');
+const confirmNoBtn = document.getElementById('confirm-no-btn');
+
+const overlayEl = document.getElementById('overlay');
+const overlayTitleEl = document.getElementById('overlay-title');
+const newBestEl = document.getElementById('newBest');
+const finalScoreEl = document.getElementById('finalScore');
+const finalBestEl = document.getElementById('finalBest');
+const finalCoinsEl = document.getElementById('finalCoins');
+const finalSentencesEl = document.getElementById('finalSentences');
+const overlayBadgesSecEl = document.getElementById('overlay-badges-sec');
+const overlayBadgesEl = document.getElementById('overlay-badges');
+const overlayMissedSecEl = document.getElementById('overlay-missed-sec');
+const overlayMissedEl = document.getElementById('overlay-missed');
+const overlayPracticeBtn = document.getElementById('overlay-practice-btn');
+const againBtn = document.getElementById('again');
+const chooseLevelBtn = document.getElementById('choose-level-btn');
+const overlayLevelPickerEl = document.getElementById('overlay-level-picker');
+
+let saveData = createDefaultSave();
+let confirmAction = null;
+
+const state = {
+  level: 'beginner',
+  sentenceIndex: 0,
+  slots: [],
+  tray: [],
+  score: 0,
+  best: 0,
+  coins: 100,
+  hearts: 3,
+  hintsLeft: 3,
+  streak: 0,
+  completedList: [],
+  missedList: [],
+  wrongCountThisRun: 0,
+  wrongTries: 0,
+  answerRevealed: false,
+  checkedWrong: false,
+  over: false,
+  won: false,
+  everCompleted: false,
+  busy: false,
+  awaitingNext: false,
+  hintMove: null,
+  newBest: false,
+  clearing: false,
+  listenActive: false,
+  awardedCounts: {},
+  practiceMode: false,
+  practiceQueue: [],
+  practicePos: 0
+};
+
+let drag = null;
+
+// ---------- audio ----------
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch (e) { audioCtx = null; }
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tone(freq, start, dur, type, vol) {
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime + start;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.0001, t0);
+  gain.gain.linearRampToValueAtTime(vol || 0.12, t0 + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.05);
+}
+function playPlaceSound() { tone(440, 0, 0.09, 'triangle', 0.12); }
+function playRemoveSound() { tone(330, 0, 0.08, 'triangle', 0.08); }
+function playClearSound() {
+  tone(523, 0, 0.10, 'triangle', 0.14);
+  tone(659, 0.08, 0.10, 'triangle', 0.14);
+  tone(784, 0.16, 0.14, 'triangle', 0.14);
+}
+function playWrongSound() {
+  tone(247, 0, 0.14, 'sawtooth', 0.08);
+  tone(196, 0.12, 0.16, 'sawtooth', 0.08);
+}
+function playGameOverSound() {
+  tone(330, 0, 0.18, 'sawtooth', 0.07);
+  tone(247, 0.16, 0.20, 'sawtooth', 0.07);
+  tone(165, 0.34, 0.32, 'sawtooth', 0.07);
+}
+function playWinSound() {
+  tone(523, 0, 0.12, 'triangle', 0.14);
+  tone(659, 0.10, 0.12, 'triangle', 0.14);
+  tone(784, 0.20, 0.12, 'triangle', 0.14);
+  tone(1047, 0.30, 0.20, 'triangle', 0.14);
+}
+function playHintSound() { tone(880, 0, 0.10, 'sine', 0.10); }
+
+// ---------- speech ----------
+let speechAvailable = false;
+let voices = [];
+function initSpeech() {
+  speechAvailable = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+  if (!speechAvailable) return;
+  loadVoices();
+  try { window.speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) {}
+}
+function loadVoices() {
+  try { voices = window.speechSynthesis.getVoices() || []; } catch (e) { voices = []; }
+}
+function pickVoice() {
+  if (!voices.length) return null;
+  const prefs = ['Google US English', 'Samantha', 'Microsoft Aria'];
+  for (const p of prefs) {
+    const v = voices.find(v => (v.lang || '').toLowerCase().indexOf('en-us') === 0 && v.name.indexOf(p) !== -1);
+    if (v) return v;
+  }
+  const enUS = voices.find(v => (v.lang || '').toLowerCase() === 'en-us');
+  if (enUS) return enUS;
+  return voices.find(v => (v.lang || '').toLowerCase().indexOf('en') === 0) || null;
+}
+function speak(text, rate) {
+  if (!speechAvailable) return false;
+  try {
+    const params = ttsParams(text, rate);
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = params.lang;
+    utter.rate = params.rate;
+    utter.pitch = params.pitch;
+    utter.volume = params.volume;
+    const voice = pickVoice();
+    if (voice) utter.voice = voice;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utter);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// ---------- storage ----------
+function normalizeSave(raw) {
+  const base = createDefaultSave();
+  if (!raw || typeof raw !== 'object') return base;
+  if (LEVEL_ORDER.includes(raw.level)) base.level = raw.level;
+  if (typeof raw.coins === 'number' && !isNaN(raw.coins)) base.coins = Math.max(0, raw.coins);
+  if (Array.isArray(raw.badges)) base.badges = raw.badges.filter(b => BADGE_NAMES.includes(b));
+  if (typeof raw.dailyStreak === 'number' && !isNaN(raw.dailyStreak)) base.dailyStreak = Math.max(0, raw.dailyStreak);
+  if (typeof raw.lastPlayedDate === 'string') base.lastPlayedDate = raw.lastPlayedDate;
+  if (typeof raw.xpToday === 'number' && !isNaN(raw.xpToday)) base.xpToday = Math.max(0, raw.xpToday);
+  if (typeof raw.dailyGoalCount === 'number' && !isNaN(raw.dailyGoalCount)) base.dailyGoalCount = Math.max(0, raw.dailyGoalCount);
+  if (typeof raw.dailyGoalDate === 'string') base.dailyGoalDate = raw.dailyGoalDate;
+  if (typeof raw.lastHeartRefillDate === 'string') base.lastHeartRefillDate = raw.lastHeartRefillDate;
+  for (const lvl of LEVEL_ORDER) {
+    const src = raw.levels && raw.levels[lvl];
+    const dst = createDefaultLevelSave();
+    if (src && typeof src === 'object') {
+      const maxIdx = SENTENCES_BY_LEVEL[lvl].length - 1;
+      dst.sentenceIndex = Math.min(maxIdx, Math.max(0, Number(src.sentenceIndex) || 0));
+      dst.completed = Array.isArray(src.completed) ? Array.from(new Set(src.completed.filter(n => Number.isInteger(n) && n >= 0 && n <= maxIdx))).sort((a, b) => a - b) : [];
+      dst.missed = Array.isArray(src.missed) ? Array.from(new Set(src.missed.filter(n => Number.isInteger(n) && n >= 0 && n <= maxIdx))).sort((a, b) => a - b) : [];
+      dst.score = Math.max(0, Number(src.score) || 0);
+      dst.best = Math.max(0, Number(src.best) || 0);
+      dst.hearts = src.hearts === undefined ? 3 : Math.max(0, Math.min(3, Number(src.hearts)));
+      dst.hintsLeft = src.hintsLeft === undefined ? 3 : Math.max(0, Math.min(3, Number(src.hintsLeft)));
+      dst.streak = Math.max(0, Number(src.streak) || 0);
+      dst.wrongCountThisRun = Math.max(0, Number(src.wrongCountThisRun) || 0);
+      dst.won = !!src.won;
+      dst.over = !!src.over;
+      dst.everCompleted = !!src.everCompleted;
+      dst.slots = Array.isArray(src.slots) ? src.slots.slice() : [];
+      dst.tray = Array.isArray(src.tray) ? src.tray.slice() : [];
+      dst.awardedCounts = (src.awardedCounts && typeof src.awardedCounts === 'object') ? Object.assign({}, src.awardedCounts) : {};
+      dst.wrongTries = Math.max(0, Number(src.wrongTries) || 0);
+      dst.answerRevealed = !!src.answerRevealed;
+    }
+    base.levels[lvl] = dst;
+  }
+  return base;
+}
+
+function loadSaveRaw() {
+  try {
+    const str = localStorage.getItem(SAVE_KEY);
+    if (!str) return null;
+    const parsed = JSON.parse(str);
+    return normalizeSave(parsed);
+  } catch (e) {
+    return null;
+  }
+}
+
+function persistCurrentLevelToSave(overrideNextIndex) {
+  saveData.level = state.level;
+  saveData.coins = state.coins;
+  const lvlSave = saveData.levels[state.level] || createDefaultLevelSave();
+  lvlSave.missed = state.missedList.slice();
+  lvlSave.completed = state.completedList.slice();
+  lvlSave.best = state.best;
+  lvlSave.everCompleted = state.everCompleted;
+  if (!state.practiceMode) {
+    const sentences = levelSentences(state.level);
+    let nextIdx = overrideNextIndex;
+    if (nextIdx === undefined && state.awaitingNext && !state.won) {
+      nextIdx = Math.min(state.sentenceIndex + 1, sentences.length - 1);
+    }
+    if (nextIdx !== undefined) {
+      lvlSave.sentenceIndex = nextIdx;
+      lvlSave.slots = [];
+      lvlSave.tray = [];
+      lvlSave.awardedCounts = {};
+      lvlSave.wrongTries = 0;
+      lvlSave.answerRevealed = false;
+    } else {
+      lvlSave.sentenceIndex = state.sentenceIndex;
+      lvlSave.slots = state.slots.slice();
+      lvlSave.tray = state.tray.slice();
+      lvlSave.awardedCounts = Object.assign({}, state.awardedCounts);
+      lvlSave.wrongTries = state.wrongTries;
+      lvlSave.answerRevealed = state.answerRevealed;
+    }
+    lvlSave.score = state.score;
+    lvlSave.hearts = state.hearts;
+    lvlSave.hintsLeft = state.hintsLeft;
+    lvlSave.streak = state.streak;
+    lvlSave.wrongCountThisRun = state.wrongCountThisRun;
+    lvlSave.won = state.won;
+    lvlSave.over = state.over;
+  }
+  saveData.levels[state.level] = lvlSave;
+}
+
+function saveAll(overrideNextIndex) {
+  persistCurrentLevelToSave(overrideNextIndex);
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  } catch (e) {}
+}
+
+// ---------- helpers ----------
+function levelSentences(lvl) {
+  return SENTENCES_BY_LEVEL[lvl || state.level] || SENTENCES_BY_LEVEL.beginner;
+}
+function currentSentence() {
+  const arr = levelSentences();
+  return arr[Math.min(state.sentenceIndex, arr.length - 1)];
+}
+function clearHint() {
+  state.hintMove = null;
+}
+function sizeClassForCount(count) {
+  if (count <= 5) return 'small';
+  if (count <= 7) return 'medium';
+  return 'large';
+}
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ---------- rendering ----------
+function renderLevelButtons() {
+  const btns = levelBarEl.querySelectorAll('.level-btn');
+  btns.forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.level === state.level);
+  });
+}
+
+function renderDailyBar() {
+  const days = saveData.dailyStreak || 0;
+  streakStatEl.innerHTML = 'Streak: <strong>' + days + ' ' + (days === 1 ? 'day' : 'days') + '</strong>';
+  const todayCount = saveData.dailyGoalCount || 0;
+  goalStatEl.classList.toggle('daily-goal-done', todayCount >= DAILY_GOAL_TARGET);
+  goalStatEl.innerHTML = 'Today: <strong>' + todayCount + ' of ' + DAILY_GOAL_TARGET + '</strong>';
+}
+
+function renderBadgesBar() {
+  const earned = new Set(saveData.badges || []);
+  badgesBarEl.innerHTML = '';
+  BADGE_NAMES.forEach(name => {
+    const pill = document.createElement('span');
+    pill.className = 'badge-pill' + (earned.has(name) ? ' earned' : '');
+    pill.innerHTML = '<span class="badge-star">★</span><span>' + escapeHtml(name) + '</span>';
+    badgesBarEl.appendChild(pill);
+  });
+}
+
+function updateScoreUI() {
+  scoreEl.textContent = state.score;
+  bestEl.textContent = state.best;
+  coinsEl.textContent = state.coins;
+}
+
+function updateHeartsUI() {
+  heartsEl.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const span = document.createElement('span');
+    span.className = 'heart ' + (i < state.hearts ? 'full' : 'empty');
+    span.textContent = '♥';
+    heartsEl.appendChild(span);
+  }
+}
+
+function updatePracticeUI() {
+  if (state.practiceMode) {
+    practiceBtn.hidden = true;
+    practiceBannerEl.hidden = false;
+    practiceBannerTextEl.textContent = 'Practice Mistakes · ' + (state.practicePos + 1) + ' of ' + state.practiceQueue.length + ' (No hearts lost)';
+  } else {
+    practiceBannerEl.hidden = true;
+    if (state.missedList.length > 0) {
+      practiceBtn.hidden = false;
+      practiceBtn.textContent = 'Practice mistakes (' + state.missedList.length + ')';
+    } else {
+      practiceBtn.hidden = true;
+    }
+  }
+}
+
+function updateHintUI() {
+  hintValEl.textContent = state.hintsLeft;
+  hintBtn.classList.toggle('disabled', state.hintsLeft <= 0 || state.awaitingNext || state.over);
+}
+
+function updateProgressUI() {
+  const total = levelSentences().length;
+  if (state.practiceMode) {
+    progressEl.textContent = LEVEL_LABELS[state.level] + ' · Practice ' + (state.practicePos + 1) + ' of ' + state.practiceQueue.length;
+  } else {
+    progressEl.textContent = LEVEL_LABELS[state.level] + ' · Sentence ' + (state.sentenceIndex + 1) + ' of ' + total;
+  }
+}
+
+function updateClueUI() {
+  clueTextEl.textContent = currentSentence().pt;
+}
+
+function updateListenUI() {
+  const placedAny = state.slots.some(Boolean);
+  const canListen = speechAvailable && (state.listenActive || placedAny);
+  listenBtn.textContent = speechAvailable ? 'Listen' : 'Sound off';
+  listenBtn.disabled = !canListen;
+  listenSlowBtn.disabled = !canListen;
+}
+
+function renderFeedback(type, data) {
+  if (type === 'correct') {
+    feedbackEl.innerHTML = '<div class="fb-correct">Correct!</div><div class="fb-sentence">' + escapeHtml(data) + '</div>';
+    return;
+  }
+  if (type === 'wrong') {
+    const s = currentSentence();
+    let html = '<div class="fb-wrong">' + escapeHtml(s.explainEn) + '</div>' +
+      '<div class="fb-wrong-pt">' + escapeHtml(s.explainPt) + '</div>';
+    if (state.answerRevealed) {
+      html += '<div class="fb-answer">Answer: ' + escapeHtml(s.en) + '</div>';
+    } else if (state.wrongTries >= 2) {
+      html += '<button id="show-answer-btn" type="button">Show answer (-10 coins)</button>';
+    }
+    feedbackEl.innerHTML = html;
+    const showBtn = document.getElementById('show-answer-btn');
+    if (showBtn) showBtn.addEventListener('click', revealAnswer);
+    return;
+  }
+  feedbackEl.innerHTML = '';
+}
+
+function renderGrammarBox() {
+  if (!state.awaitingNext) {
+    grammarBoxEl.hidden = true;
+    return;
+  }
+  const s = currentSentence();
+  gramPatternEl.textContent = s.pattern;
+  gramEnEl.textContent = s.explainEn;
+  gramPtEl.textContent = s.explainPt;
+  gramExEl.textContent = s.example;
+  gramMistakeEl.textContent = s.mistake;
+  if (state.practiceMode) {
+    nextBtn.textContent = (state.practicePos + 1 >= state.practiceQueue.length) ? 'Finish Practice' : 'Next Mistake';
+  } else {
+    const total = levelSentences().length;
+    nextBtn.textContent = (state.won || state.sentenceIndex + 1 >= total) ? 'See Results' : 'Next Sentence';
+  }
+  grammarBoxEl.hidden = false;
+}
+
+function renderGrammarNotes() {
+  const sentences = levelSentences();
+  const indices = state.completedList.slice().sort((a, b) => a - b);
+  grammarNotesListEl.innerHTML = '';
+  if (!indices.length) {
+    grammarNotesEmptyEl.hidden = false;
+    return;
+  }
+  grammarNotesEmptyEl.hidden = true;
+  indices.forEach(idx => {
+    const s = sentences[idx];
+    if (!s) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'note-card';
+    btn.innerHTML =
+      '<div class="note-head"><span>' + (idx + 1) + '. ' + escapeHtml(s.en) + '</span><span class="note-speak">🔊 Hear</span></div>' +
+      '<div class="note-meta"><strong>' + escapeHtml(s.pattern) + '</strong> — ' + escapeHtml(s.explainEn) + ' (' + escapeHtml(s.explainPt) + ')</div>';
+    btn.addEventListener('click', () => {
+      initAudio();
+      speak(s.en, 0.85);
+    });
+    grammarNotesListEl.appendChild(btn);
+  });
+}
+
+function renderRow() {
+  const sentence = currentSentence();
+  rowEl.innerHTML = '';
+  rowEl.dataset.size = sizeClassForCount(sentence.words.length);
+  let firstWrongIdx = -1;
+  if (state.checkedWrong) {
+    firstWrongIdx = firstWrongOrEmptySlot(sentence.words, state.slots);
+  }
+  sentence.words.forEach((word, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'slot-box';
+    if (state.slots[i]) slot.classList.add('filled');
+    if (state.clearing) slot.classList.add('clearing');
+    if (state.checkedWrong) {
+      if (i === firstWrongIdx) {
+        slot.classList.add('slot-wrong');
+      } else if (state.slots[i] === word) {
+        slot.classList.add('slot-correct');
+      }
+    }
+    if (state.hintMove && state.hintMove.slotIndex === i) slot.classList.add('hint-slot');
+    slot.dataset.index = i;
+    if (state.slots[i]) {
+      const tile = document.createElement('div');
+      tile.className = 'tile-in-slot';
+      tile.textContent = state.slots[i];
+      tile.addEventListener('pointerdown', (e) => onSlotPointerDown(e, i));
+      slot.appendChild(tile);
+    }
+    rowEl.appendChild(slot);
+  });
+}
+
+function renderTray() {
+  trayEl.innerHTML = '';
+  trayEl.dataset.size = sizeClassForCount(currentSentence().words.length);
+  let hintHighlighted = false;
+  state.tray.forEach((word, i) => {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    if (!hintHighlighted && state.hintMove && state.hintMove.word === word) {
+      tile.classList.add('hint-pulse');
+      hintHighlighted = true;
+    }
+    const w = document.createElement('div');
+    w.className = 'tile-word';
+    w.textContent = word;
+    const speaker = document.createElement('button');
+    speaker.className = 'speaker';
+    speaker.type = 'button';
+    speaker.textContent = speechAvailable ? '\u{1F50A}' : 'Off';
+    speaker.disabled = !speechAvailable;
+    speaker.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+    speaker.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!speechAvailable) return;
+      initAudio();
+      speak(word, 0.85);
+    });
+    tile.appendChild(w);
+    tile.appendChild(speaker);
+    tile.addEventListener('pointerdown', (e) => onTilePointerDown(e, i));
+    trayEl.appendChild(tile);
+  });
+}
+
+function render() {
+  renderLevelButtons();
+  renderDailyBar();
+  renderBadgesBar();
+  updateScoreUI();
+  updateHeartsUI();
+  updatePracticeUI();
+  updateHintUI();
+  updateProgressUI();
+  updateClueUI();
+  updateListenUI();
+  renderRow();
+  renderGrammarBox();
+  renderTray();
+  renderGrammarNotes();
+}
+
+// ---------- fx ----------
+function showFloatingPoints(pts) {
+  const el = document.createElement('div');
+  el.className = 'float-points';
+  el.textContent = '+' + pts;
+  fxEl.appendChild(el);
+  setTimeout(() => el.remove(), 1050);
+}
+function showOnFire() {
+  const el = document.createElement('div');
+  el.className = 'onfire-msg';
+  el.textContent = 'On Fire!';
+  fxEl.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+}
+
+// ---------- drag & drop ----------
+function buildClone(word, tileEl) {
+  const clone = document.createElement('div');
+  clone.className = 'drag-clone';
+  clone.textContent = word;
+  const rect = tileEl.getBoundingClientRect();
+  clone.style.width = rect.width + 'px';
+  clone.style.height = rect.height + 'px';
+  document.body.appendChild(clone);
+  return clone;
+}
+
+function moveClone(e) {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  const w = drag.clone.offsetWidth;
+  const h = drag.clone.offsetHeight;
+  const left = e.clientX - w / 2;
+  let top;
+  if (drag.pointerType === 'touch') {
+    top = e.clientY - h * 1.5;
+  } else {
+    top = e.clientY - h / 2;
+  }
+  drag.left = left;
+  drag.top = top;
+  drag.clone.style.transform = 'translate(' + left + 'px, ' + top + 'px)';
+  drag.moved = drag.moved || Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 8;
+  drag.targetSlot = -1;
+  const slots = rowEl.querySelectorAll('.slot-box');
+  for (const s of slots) {
+    const r = s.getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+      drag.targetSlot = Number(s.dataset.index);
+      break;
+    }
+  }
+}
+
+function onTilePointerDown(e, trayIndex) {
+  if (state.over || state.busy || drag) return;
+  const word = state.tray[trayIndex];
+  if (!word) return;
+  e.preventDefault();
+  initAudio();
+  const tile = e.currentTarget;
+  const clone = buildClone(word, tile);
+  drag = {
+    kind: 'tray',
+    trayIndex: trayIndex,
+    word: word,
+    clone: clone,
+    tileEl: tile,
+    pointerId: e.pointerId,
+    pointerType: e.pointerType,
+    startX: e.clientX,
+    startY: e.clientY,
+    moved: false,
+    targetSlot: -1,
+    left: 0,
+    top: 0
+  };
+  tile.classList.add('dragging');
+  try { tile.setPointerCapture(e.pointerId); } catch (err) {}
+  moveClone(e);
+}
+
+function onSlotPointerDown(e, slotIndex) {
+  if (state.over || state.busy || drag) return;
+  const word = state.slots[slotIndex];
+  if (!word) return;
+  e.preventDefault();
+  initAudio();
+  const tile = e.currentTarget;
+  const clone = buildClone(word, tile);
+  drag = {
+    kind: 'slot',
+    slotIndex: slotIndex,
+    word: word,
+    clone: clone,
+    tileEl: tile,
+    pointerId: e.pointerId,
+    pointerType: e.pointerType,
+    startX: e.clientX,
+    startY: e.clientY,
+    moved: false,
+    targetSlot: -1,
+    left: 0,
+    top: 0
+  };
+  tile.classList.add('dragging');
+  try { tile.setPointerCapture(e.pointerId); } catch (err) {}
+  moveClone(e);
+}
+
+function onPointerMove(e) { moveClone(e); }
+
+function onPointerUp(e) {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  const d = drag;
+  drag = null;
+  d.tileEl.classList.remove('dragging');
+  if (d.kind === 'tray') {
+    if (!d.moved) {
+      d.clone.remove();
+      const firstEmpty = state.slots.indexOf(null);
+      if (firstEmpty >= 0) {
+        placeWord(d.word, d.trayIndex, firstEmpty);
+      }
+      return;
+    }
+    if (d.targetSlot >= 0 && !state.slots[d.targetSlot]) {
+      d.clone.remove();
+      placeWord(d.word, d.trayIndex, d.targetSlot);
+    } else {
+      snapBack(d);
+    }
+    return;
+  }
+  if (!d.moved) {
+    d.clone.remove();
+    removeWord(d.slotIndex);
+    return;
+  }
+  const trayRect = trayEl.getBoundingClientRect();
+  const overTray = e.clientY >= trayRect.top && e.clientY <= trayRect.bottom && e.clientX >= trayRect.left && e.clientX <= trayRect.right;
+  if (overTray) {
+    d.clone.remove();
+    removeWord(d.slotIndex);
+    return;
+  }
+  if (d.targetSlot >= 0 && d.targetSlot !== d.slotIndex && !state.slots[d.targetSlot]) {
+    d.clone.remove();
+    moveWord(d.slotIndex, d.targetSlot);
+    return;
+  }
+  if (d.targetSlot === d.slotIndex) {
+    d.clone.remove();
+    return;
+  }
+  snapBack(d);
+}
+
+function onPointerCancel(e) {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  const d = drag;
+  drag = null;
+  d.tileEl.classList.remove('dragging');
+  snapBack(d);
+}
+
+function snapBack(d) {
+  const rect = d.tileEl.getBoundingClientRect();
+  const w = d.clone.offsetWidth;
+  const h = d.clone.offsetHeight;
+  const targetLeft = rect.left + rect.width / 2 - w / 2;
+  const targetTop = rect.top + rect.height / 2 - h / 2;
+  d.clone.style.transition = 'transform .22s cubic-bezier(.3,.7,.4,1), opacity .22s ease';
+  d.clone.style.transform = 'translate(' + targetLeft + 'px, ' + targetTop + 'px) scale(.7)';
+  d.clone.style.opacity = '0';
+  setTimeout(() => d.clone.remove(), 240);
+}
+
+window.addEventListener('pointermove', onPointerMove, { passive: false });
+window.addEventListener('pointerup', onPointerUp);
+window.addEventListener('pointercancel', onPointerCancel);
+document.addEventListener('contextmenu', (e) => {
+  if (e.target.closest('.tile') || e.target.closest('.tile-in-slot') || e.target.closest('#row')) e.preventDefault();
+});
+
+// ---------- game flow ----------
+function awardWordCoinIfNew(word) {
+  let placedCount = 0;
+  for (let i = 0; i < state.slots.length; i++) {
+    if (state.slots[i] === word) placedCount += 1;
+  }
+  const already = state.awardedCounts[word] || 0;
+  if (placedCount > already) {
+    state.coins += 5;
+    state.awardedCounts[word] = placedCount;
+  }
+}
+
+function addMissedIndex(idx) {
+  if (!state.missedList.includes(idx)) {
+    state.missedList.push(idx);
+    state.missedList.sort((a, b) => a - b);
+  }
+}
+
+function removeMissedIndex(idx) {
+  state.missedList = state.missedList.filter(i => i !== idx);
+}
+
+function addCompletedIndex(idx) {
+  if (!state.completedList.includes(idx)) {
+    state.completedList.push(idx);
+    state.completedList.sort((a, b) => a - b);
+  }
+}
+
+function placeWord(word, trayIndex, slotIndex) {
+  state.tray.splice(trayIndex, 1);
+  state.slots[slotIndex] = word;
+  state.checkedWrong = false;
+  awardWordCoinIfNew(word);
+  clearHint();
+  playPlaceSound();
+  const sentence = currentSentence();
+  if (allSlotsFilled(sentence, state.slots)) {
+    render();
+    saveAll();
+    checkRow();
+  } else {
+    render();
+    saveAll();
+  }
+}
+
+function removeWord(slotIndex) {
+  const word = state.slots[slotIndex];
+  if (!word) return;
+  state.slots[slotIndex] = null;
+  state.tray.push(word);
+  state.checkedWrong = false;
+  clearHint();
+  playRemoveSound();
+  render();
+  saveAll();
+}
+
+function moveWord(fromIndex, toIndex) {
+  const word = state.slots[fromIndex];
+  if (!word) return;
+  state.slots[fromIndex] = null;
+  state.slots[toIndex] = word;
+  state.checkedWrong = false;
+  clearHint();
+  playPlaceSound();
+  awardWordCoinIfNew(word);
+  const sentence = currentSentence();
+  if (allSlotsFilled(sentence, state.slots)) {
+    render();
+    saveAll();
+    checkRow();
+  } else {
+    render();
+    saveAll();
+  }
+}
+
+function checkRow() {
+  const sentence = currentSentence();
+  if (isRowCorrect(sentence, state.slots)) {
+    onCorrectRow();
+  } else {
+    onWrongRow();
+  }
+}
+
+function onCorrectRow() {
+  const sentences = levelSentences();
+  const todayStr = localDateString();
+  state.busy = true;
+  state.awaitingNext = true;
+  state.checkedWrong = false;
+  state.streak += 1;
+  if (!state.practiceMode) {
+    state.score += 100;
+  }
+  state.coins += 50;
+  let bonus = 0;
+  if (state.streak % 3 === 0) {
+    bonus = 30;
+    state.coins += 30;
+  }
+  if (state.score > state.best) {
+    state.best = state.score;
+    state.newBest = true;
+  }
+  if (state.practiceMode) {
+    removeMissedIndex(state.sentenceIndex);
+  } else {
+    addCompletedIndex(state.sentenceIndex);
+    if (state.sentenceIndex + 1 >= sentences.length || state.completedList.length >= sentences.length) {
+      state.won = true;
+      state.everCompleted = true;
+    }
+  }
+  state.listenActive = true;
+  recordDailyProgress(saveData, todayStr);
+  persistCurrentLevelToSave(!state.practiceMode && !state.won ? Math.min(state.sentenceIndex + 1, sentences.length - 1) : undefined);
+  evaluateBadges(saveData, state.level);
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+
+  playClearSound();
+  renderFeedback('correct', currentSentence().en);
+  render();
+  showFloatingPoints((state.practiceMode ? 50 : 100) + bonus);
+  if (bonus > 0) showOnFire();
+  setTimeout(() => speak(currentSentence().en, 0.85), 350);
+}
+
+function advanceAfterCorrect() {
+  if (!state.awaitingNext) return;
+  state.awaitingNext = false;
+  state.busy = false;
+  grammarBoxEl.hidden = true;
+  if (state.practiceMode) {
+    state.practicePos += 1;
+    if (state.practicePos >= state.practiceQueue.length) {
+      exitPractice(true);
+      return;
+    }
+    startSentence(state.practiceQueue[state.practicePos]);
+    saveAll();
+    return;
+  }
+  const sentences = levelSentences();
+  if (state.won || state.sentenceIndex + 1 >= sentences.length) {
+    winGame();
+  } else {
+    startSentence(state.sentenceIndex + 1);
+    saveAll();
+  }
+}
+
+function onWrongRow() {
+  state.wrongTries += 1;
+  state.wrongCountThisRun += 1;
+  state.streak = 0;
+  state.checkedWrong = true;
+  addMissedIndex(state.sentenceIndex);
+  if (!state.practiceMode) {
+    state.coins = Math.max(0, state.coins - 5);
+    state.hearts = Math.max(0, state.hearts - 1);
+  }
+  playWrongSound();
+  render();
+  renderFeedback('wrong');
+  saveAll();
+  rowEl.classList.add('shake');
+  setTimeout(() => rowEl.classList.remove('shake'), 450);
+  if (!state.practiceMode && state.hearts <= 0) {
+    setTimeout(() => gameOver(), 700);
+  }
+}
+
+function revealAnswer() {
+  if (state.wrongTries < 2 || state.answerRevealed || state.over || state.awaitingNext) return;
+  state.coins = Math.max(0, state.coins - 10);
+  state.answerRevealed = true;
+  state.wrongCountThisRun += 1;
+  addMissedIndex(state.sentenceIndex);
+  state.listenActive = true;
+  render();
+  renderFeedback('wrong');
+  saveAll();
+}
+
+function startSentence(index) {
+  const sentences = levelSentences();
+  if (index >= sentences.length) {
+    winGame();
+    return;
+  }
+  const sentence = sentences[index];
+  state.sentenceIndex = index;
+  state.slots = new Array(sentence.words.length).fill(null);
+  state.tray = buildTray(sentence.words, Math.random);
+  state.awardedCounts = {};
+  state.wrongTries = 0;
+  state.answerRevealed = false;
+  state.checkedWrong = false;
+  state.hintMove = null;
+  state.clearing = false;
+  state.listenActive = false;
+  state.awaitingNext = false;
+  state.busy = false;
+  renderFeedback('', '');
+  render();
+}
+
+function loadLevelIntoState(lvl) {
+  state.level = LEVEL_ORDER.includes(lvl) ? lvl : 'beginner';
+  state.practiceMode = false;
+  state.practiceQueue = [];
+  state.practicePos = 0;
+  const lvlSave = saveData.levels[state.level] || createDefaultLevelSave();
+  const sentences = levelSentences(state.level);
+  state.coins = saveData.coins;
+  state.best = lvlSave.best || 0;
+  state.score = lvlSave.score || 0;
+  state.hearts = lvlSave.hearts === undefined ? 3 : lvlSave.hearts;
+  state.hintsLeft = lvlSave.hintsLeft === undefined ? 3 : lvlSave.hintsLeft;
+  state.streak = lvlSave.streak || 0;
+  state.completedList = (lvlSave.completed || []).slice();
+  state.missedList = (lvlSave.missed || []).slice();
+  state.wrongCountThisRun = lvlSave.wrongCountThisRun || 0;
+  state.won = !!lvlSave.won;
+  state.over = !!lvlSave.over;
+  state.everCompleted = !!lvlSave.everCompleted;
+  state.newBest = false;
+  state.clearing = false;
+  state.awaitingNext = false;
+  state.busy = false;
+  state.hintMove = null;
+  state.checkedWrong = false;
+
+  const idx = Math.min(Math.max(0, lvlSave.sentenceIndex || 0), sentences.length - 1);
+  const sentence = sentences[idx];
+  state.sentenceIndex = idx;
+  if (lvlSave.slots && lvlSave.slots.length === sentence.words.length && lvlSave.tray && (lvlSave.tray.length + lvlSave.slots.filter(Boolean).length === sentence.words.length)) {
+    state.slots = lvlSave.slots.slice();
+    state.tray = lvlSave.tray.slice();
+    state.awardedCounts = Object.assign({}, lvlSave.awardedCounts || {});
+    state.wrongTries = lvlSave.wrongTries || 0;
+    state.answerRevealed = !!lvlSave.answerRevealed;
+    state.listenActive = state.answerRevealed;
+    renderFeedback(state.wrongTries > 0 ? 'wrong' : '', '');
+    render();
+  } else {
+    startSentence(idx);
+  }
+  if (state.won) {
+    showOverlay(true);
+  } else if (state.over || state.hearts <= 0) {
+    showOverlay(false);
+  } else {
+    overlayEl.hidden = true;
+  }
+}
+
+function resetLevelRun(clearAllLevelProgress) {
+  const lvlSave = saveData.levels[state.level] || createDefaultLevelSave();
+  const bestKeep = clearAllLevelProgress ? 0 : lvlSave.best;
+  const everKeep = clearAllLevelProgress ? false : lvlSave.everCompleted;
+  const fresh = createDefaultLevelSave();
+  fresh.best = bestKeep;
+  fresh.everCompleted = everKeep;
+  if (!clearAllLevelProgress) {
+    fresh.missed = state.missedList.slice();
+  }
+  saveData.levels[state.level] = fresh;
+  state.practiceMode = false;
+  state.practiceQueue = [];
+  state.practicePos = 0;
+  state.score = 0;
+  state.best = fresh.best;
+  state.hearts = 3;
+  state.hintsLeft = 3;
+  state.streak = 0;
+  state.completedList = [];
+  state.missedList = fresh.missed.slice();
+  state.wrongCountThisRun = 0;
+  state.over = false;
+  state.won = false;
+  state.everCompleted = fresh.everCompleted;
+  state.newBest = false;
+  overlayEl.hidden = true;
+  startSentence(0);
+  saveAll();
+}
+
+function switchLevel(newLevel) {
+  if (!LEVEL_ORDER.includes(newLevel) || newLevel === state.level) return;
+  saveAll();
+  if (state.practiceMode) {
+    state.practiceMode = false;
+    state.practiceQueue = [];
+  }
+  state.awaitingNext = false;
+  state.busy = false;
+  grammarBoxEl.hidden = true;
+  overlayEl.hidden = true;
+  overlayLevelPickerEl.hidden = true;
+  loadLevelIntoState(newLevel);
+  saveAll();
+}
+
+function startPractice() {
+  if (!state.missedList.length) return;
+  overlayEl.hidden = true;
+  state.practiceMode = true;
+  state.practiceQueue = state.missedList.slice().sort((a, b) => a - b);
+  state.practicePos = 0;
+  state.over = false;
+  state.busy = false;
+  startSentence(state.practiceQueue[0]);
+}
+
+function exitPractice(completedAll) {
+  state.practiceMode = false;
+  state.practiceQueue = [];
+  state.practicePos = 0;
+  if (completedAll) {
+    loadLevelIntoState(state.level);
+    if (!state.won && !state.over) {
+      feedbackEl.innerHTML = '<div class="fb-correct">Practice complete!</div><div class="fb-sentence">All missed sentences cleared.</div>';
+    }
+  } else {
+    loadLevelIntoState(state.level);
+  }
+  saveAll();
+}
+
+function gameOver() {
+  state.over = true;
+  playGameOverSound();
+  saveAll();
+  showOverlay(false);
+}
+
+function winGame() {
+  state.won = true;
+  state.over = true;
+  state.everCompleted = true;
+  persistCurrentLevelToSave();
+  evaluateBadges(saveData, state.level);
+  saveAll();
+  playWinSound();
+  showOverlay(true);
+}
+
+function showOverlay(won) {
+  const sentences = levelSentences();
+  overlayTitleEl.textContent = won ? 'You did it!' : 'Game Over';
+  newBestEl.hidden = !state.newBest;
+  finalScoreEl.textContent = state.score;
+  finalBestEl.textContent = state.best;
+  finalCoinsEl.textContent = state.coins;
+  finalSentencesEl.textContent = state.completedList.length + ' / ' + sentences.length;
+
+  const earned = saveData.badges || [];
+  if (won && earned.length) {
+    overlayBadgesSecEl.hidden = false;
+    overlayBadgesEl.innerHTML = earned.map(b => '<span class="badge-pill earned"><span class="badge-star">★</span><span>' + escapeHtml(b) + '</span></span>').join('');
+  } else {
+    overlayBadgesSecEl.hidden = true;
+    overlayBadgesEl.innerHTML = '';
+  }
+
+  if (state.missedList.length) {
+    overlayMissedSecEl.hidden = false;
+    overlayMissedEl.innerHTML = state.missedList.map(idx => {
+      const s = sentences[idx];
+      return '<div class="review-item"><strong>' + escapeHtml(s.en) + '</strong><span>' + escapeHtml(s.pt) + ' · ' + escapeHtml(s.pattern) + '</span></div>';
+    }).join('');
+    overlayPracticeBtn.hidden = false;
+    overlayPracticeBtn.textContent = 'Practice Mistakes (' + state.missedList.length + ')';
+  } else {
+    overlayMissedSecEl.hidden = true;
+    overlayMissedEl.innerHTML = '';
+    overlayPracticeBtn.hidden = true;
+  }
+
+  overlayLevelPickerEl.hidden = true;
+  overlayEl.hidden = false;
+}
+
+function openConfirm(title, msg, yesLabel, onYes) {
+  confirmTitleEl.textContent = title;
+  confirmMsgEl.textContent = msg;
+  confirmYesBtn.textContent = yesLabel;
+  confirmAction = onYes;
+  confirmOverlayEl.hidden = false;
+}
+
+// ---------- hint ----------
+function useHint() {
+  if (state.over || state.busy || state.awaitingNext || drag) return;
+  if (state.hintMove) {
+    clearHint();
+    render();
+    return;
+  }
+  if (state.hintsLeft <= 0) return;
+  const sentence = currentSentence();
+  const slotIndex = firstWrongOrEmptySlot(sentence.words, state.slots);
+  if (slotIndex < 0) return;
+  const word = sentence.words[slotIndex];
+  state.hintsLeft -= 1;
+  state.hintMove = { word: word, slotIndex: slotIndex };
+  playHintSound();
+  render();
+  saveAll();
+}
+
+// ---------- events ----------
+levelBarEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('.level-btn');
+  if (!btn || !btn.dataset.level) return;
+  initAudio();
+  switchLevel(btn.dataset.level);
+});
+
+resetBtn.addEventListener('click', () => {
+  openConfirm(
+    'Reset ' + LEVEL_LABELS[state.level] + '?',
+    'Start ' + LEVEL_LABELS[state.level] + ' over from Sentence 1? Other levels and your coins will stay saved.',
+    'Yes, Reset Level',
+    () => resetLevelRun(true)
+  );
+});
+
+continueBtn.addEventListener('click', () => {
+  initAudio();
+  continueOverlayEl.hidden = true;
+  loadLevelIntoState(saveData.level);
+});
+
+startOverBtn.addEventListener('click', () => {
+  openConfirm(
+    'Start Over?',
+    'Clear saved progress for ' + LEVEL_LABELS[saveData.level] + ' only? Other levels and coins are kept.',
+    'Yes, Start Over',
+    () => {
+      continueOverlayEl.hidden = true;
+      state.level = saveData.level;
+      resetLevelRun(true);
+    }
+  );
+});
+
+confirmYesBtn.addEventListener('click', () => {
+  confirmOverlayEl.hidden = true;
+  const fn = confirmAction;
+  confirmAction = null;
+  if (fn) fn();
+});
+
+confirmNoBtn.addEventListener('click', () => {
+  confirmOverlayEl.hidden = true;
+  confirmAction = null;
+});
+
+practiceBtn.addEventListener('click', () => {
+  initAudio();
+  startPractice();
+});
+
+overlayPracticeBtn.addEventListener('click', () => {
+  initAudio();
+  startPractice();
+});
+
+exitPracticeBtn.addEventListener('click', () => {
+  exitPractice(false);
+});
+
+againBtn.addEventListener('click', () => {
+  overlayEl.hidden = true;
+  resetLevelRun(false);
+});
+
+chooseLevelBtn.addEventListener('click', () => {
+  overlayLevelPickerEl.hidden = !overlayLevelPickerEl.hidden;
+});
+
+overlayLevelPickerEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-pick-level]');
+  if (!btn) return;
+  switchLevel(btn.dataset.pickLevel);
+});
+
+nextBtn.addEventListener('click', () => {
+  initAudio();
+  advanceAfterCorrect();
+});
+
+hintBtn.addEventListener('click', useHint);
+
+listenBtn.addEventListener('click', () => {
+  if (!speechAvailable) return;
+  if (!state.listenActive && !state.slots.some(Boolean)) return;
+  initAudio();
+  speak(currentSentence().en, 0.85);
+});
+
+listenSlowBtn.addEventListener('click', () => {
+  if (!speechAvailable) return;
+  if (!state.listenActive && !state.slots.some(Boolean)) return;
+  initAudio();
+  speak(currentSentence().en, 0.6);
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && state.awaitingNext && overlayEl.hidden && continueOverlayEl.hidden && confirmOverlayEl.hidden) {
+    e.preventDefault();
+    advanceAfterCorrect();
+  }
+});
+
+window.addEventListener('resize', () => {
+  if (drag) return;
+  renderTray();
+});
+
+// ---------- init ----------
+function init() {
+  initAudio();
+  initSpeech();
+  const todayStr = localDateString();
+  const existing = loadSaveRaw();
+  if (existing) {
+    saveData = existing;
+    syncDailyState(saveData, todayStr);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+    loadLevelIntoState(saveData.level);
+    overlayEl.hidden = true;
+    continueMsgEl.textContent = continuePromptText(saveData);
+    continueOverlayEl.hidden = false;
+  } else {
+    saveData = createDefaultSave();
+    syncDailyState(saveData, todayStr);
+    loadLevelIntoState('beginner');
+  }
+}
+init();
+</script>
+</body>
+</html>
