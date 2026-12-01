@@ -569,6 +569,7 @@
     word-wrap: break-word;
     user-select: none;
     -webkit-user-select: none;
+    pointer-events: none;
   }
   .speaker {
     background: rgba(77,210,255,.12);
@@ -2302,12 +2303,8 @@ function renderTray() {
     speaker.type = 'button';
     speaker.textContent = speechAvailable ? '\u{1F50A}' : 'Off';
     speaker.disabled = !speechAvailable;
-    speaker.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
     speaker.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (!speechAvailable) return;
-      initAudio();
-      speak(word, 0.85);
     });
     tile.appendChild(w);
     tile.appendChild(speaker);
@@ -2409,6 +2406,7 @@ function onTilePointerDown(e, trayIndex) {
     tileEl: tile,
     pointerId: e.pointerId,
     pointerType: e.pointerType,
+    fromSpeaker: !!(e.target && e.target.closest && e.target.closest('.speaker')),
     startX: e.clientX,
     startY: e.clientY,
     moved: false,
@@ -2459,6 +2457,12 @@ function onPointerUp(e) {
   if (d.kind === 'tray') {
     if (!d.moved) {
       d.clone.remove();
+      if (d.fromSpeaker) {
+        if (speechAvailable) {
+          speak(d.word, 0.85);
+        }
+        return;
+      }
       const firstEmpty = state.slots.indexOf(null);
       if (firstEmpty >= 0) {
         placeWord(d.word, d.trayIndex, firstEmpty);
