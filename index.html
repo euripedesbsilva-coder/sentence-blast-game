@@ -2234,7 +2234,8 @@ function renderGrammarNotes() {
     btn.className = 'note-card';
     btn.innerHTML =
       '<div class="note-head"><span>' + (idx + 1) + '. ' + escapeHtml(s.en) + '</span><span class="note-speak">🔊 Hear</span></div>' +
-      '<div class="note-meta"><strong>' + escapeHtml(s.pattern) + '</strong> — ' + escapeHtml(s.explainEn) + ' (' + escapeHtml(s.explainPt) + ')</div>';
+      '<div class="note-meta"><strong>' + escapeHtml(s.pattern) + '</strong> — ' + escapeHtml(s.explainEn) + '</div>' +
+      '<div class="note-meta" lang="pt" translate="no">Portuguese: ' + escapeHtml(s.explainPt) + '</div>';
     btn.addEventListener('click', () => {
       initAudio();
       speak(s.en, 0.85);
