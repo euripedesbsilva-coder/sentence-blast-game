@@ -2379,9 +2379,13 @@ function moveClone(e) {
   drag.moved = drag.moved || Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 8;
   drag.targetSlot = -1;
   const slots = rowEl.querySelectorAll('.slot-box');
+  const cloneCX = drag.left + w / 2;
+  const cloneCY = drag.top + h / 2;
+  const pad = 10;
+  const inside = (x, y, r) => x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
   for (const s of slots) {
     const r = s.getBoundingClientRect();
-    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+    if (inside(e.clientX, e.clientY, r) || inside(cloneCX, cloneCY, r)) {
       drag.targetSlot = Number(s.dataset.index);
       break;
     }
