@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="UTF-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Sentence Blast</title>
 <style>
@@ -872,7 +873,7 @@
 </style>
 </head>
 <body>
-<div id="app">
+<div id="app" class="notranslate" translate="no" lang="en">
   <h1>Sentence Blast</h1>
   <div id="level-bar" role="tablist" aria-label="Difficulty Levels">
     <button class="level-btn active" type="button" data-level="beginner">Beginner</button>
@@ -903,7 +904,7 @@
   </div>
   <div id="progress">Sentence 1 of 20</div>
   <div id="clue-card">
-    <div id="clue-text">Eu sou feliz.</div>
+    <div id="clue-text" lang="pt" translate="no">Eu sou feliz.</div>
     <div class="listen-btns">
       <button id="listen-btn" class="listen-action" type="button">Listen</button>
       <button id="listen-slow-btn" class="listen-action slow" type="button">Slow</button>
@@ -915,7 +916,7 @@
     <div class="grammar-title">Why this works</div>
     <div class="grammar-line"><strong>Pattern:</strong> <span id="gram-pattern"></span></div>
     <div class="grammar-line"><strong>English:</strong> <span id="gram-en"></span></div>
-    <div class="grammar-line"><strong>Portuguese:</strong> <span id="gram-pt"></span></div>
+    <div class="grammar-line"><strong>Portuguese:</strong> <span id="gram-pt" lang="pt" translate="no"></span></div>
     <div class="grammar-line"><strong>Example:</strong> <span id="gram-ex"></span></div>
     <div class="grammar-line mistake"><strong>Common mistake:</strong> <span id="gram-mistake"></span></div>
     <button id="next-btn" type="button">Next Sentence</button>
@@ -2266,7 +2267,9 @@ function renderRow() {
     slot.dataset.index = i;
     if (state.slots[i]) {
       const tile = document.createElement('div');
-      tile.className = 'tile-in-slot';
+      tile.className = 'tile-in-slot notranslate';
+      tile.setAttribute('translate', 'no');
+      tile.lang = 'en';
       tile.textContent = state.slots[i];
       tile.addEventListener('pointerdown', (e) => onSlotPointerDown(e, i));
       slot.appendChild(tile);
@@ -2281,13 +2284,17 @@ function renderTray() {
   let hintHighlighted = false;
   state.tray.forEach((word, i) => {
     const tile = document.createElement('div');
-    tile.className = 'tile';
+    tile.className = 'tile notranslate';
+    tile.setAttribute('translate', 'no');
+    tile.lang = 'en';
     if (!hintHighlighted && state.hintMove && state.hintMove.word === word) {
       tile.classList.add('hint-pulse');
       hintHighlighted = true;
     }
     const w = document.createElement('div');
-    w.className = 'tile-word';
+    w.className = 'tile-word notranslate';
+    w.setAttribute('translate', 'no');
+    w.lang = 'en';
     w.textContent = word;
     const speaker = document.createElement('button');
     speaker.className = 'speaker';
@@ -2344,7 +2351,9 @@ function showOnFire() {
 // ---------- drag & drop ----------
 function buildClone(word, tileEl) {
   const clone = document.createElement('div');
-  clone.className = 'drag-clone';
+  clone.className = 'drag-clone notranslate';
+  clone.setAttribute('translate', 'no');
+  clone.lang = 'en';
   clone.textContent = word;
   const rect = tileEl.getBoundingClientRect();
   clone.style.width = rect.width + 'px';
