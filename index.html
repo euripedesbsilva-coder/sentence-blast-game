@@ -585,6 +585,17 @@
   }
   .speaker:active { transform: scale(.94); }
   .speaker:disabled { opacity: .5; cursor: default; }
+
+  #lesson-bar { width: 100%; display: flex; gap: 8px; margin-bottom: 10px; }
+  .lesson-btn { flex: 1; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: var(--muted); border-radius: 12px; padding: 8px 6px; font-family: inherit; font-size: 12px; font-weight: 800; letter-spacing: .04em; cursor: pointer; }
+  .lesson-btn.active { background: linear-gradient(120deg, #ffe14d 0%, #ff9f43 100%); color: #2a1e10; border-color: rgba(255,225,77,.8); }
+  .lesson-btn.locked { opacity: .5; cursor: default; }
+  #topics-section { width: 100%; margin-top: 18px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.10); border-radius: 16px; padding: 14px; }
+  #topics-section h3 { margin: 0 0 4px; font-size: 13px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+  #topics-section p { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+  .topic-btn { width: 100%; text-align: left; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: var(--text); border-radius: 12px; padding: 10px 12px; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .topic-btn.active { border-color: rgba(255,225,77,.8); background: rgba(255,225,77,.14); }
+  .topic-btn .topic-progress { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
   #grammar-notes-section {
     width: 100%;
     margin-top: 18px;
@@ -881,6 +892,10 @@
     <button class="level-btn" type="button" data-level="intermediate">Intermediate</button>
     <button class="level-btn" type="button" data-level="advanced">Advanced</button>
   </div>
+  <div id="lesson-bar" role="tablist" aria-label="Lessons">
+    <button class="lesson-btn active" type="button" data-lesson="0">Lesson 1</button>
+    <button class="lesson-btn locked" type="button" data-lesson="1">Lesson 2</button>
+  </div>
   <div id="daily-bar">
     <div class="daily-stats">
       <span class="daily-stat" id="streak-stat">Streak: <strong>0 days</strong></span>
@@ -927,6 +942,11 @@
     <h3>Grammar Notes</h3>
     <p id="grammar-notes-empty">Complete a sentence to unlock its grammar note here.</p>
     <div id="grammar-notes-list"></div>
+  </section>
+  <section id="topics-section">
+    <h3>Real Life Topics</h3>
+    <p>Real world phrases. Open to everyone, no graduation needed.</p>
+    <div id="topics-list"></div>
   </section>
 </div>
 <div id="fx"></div>
@@ -982,8 +1002,12 @@ const LEVEL_LABELS = {
   intermediate: 'Intermediate',
   advanced: 'Advanced'
 };
-const BADGE_NAMES = ['Perfect Lesson', 'On Fire 3 Days', 'Sentence Master'];
-const SAVE_KEY = 'sentenceBlastSaveV2';
+const BADGE_NAMES = ['Perfect Lesson', 'On Fire 3 Days', 'Sentence Master', 'Travel Complete', 'Dentist Complete', 'Doctor Complete', 'Cleaning Complete'];
+const TOPIC_BADGE_NAMES = {'travel': 'Travel Complete', 'dentist': 'Dentist Complete', 'doctor': 'Doctor Complete', 'cleaning': 'Cleaning Complete'};
+const SAVE_KEY_V2 = 'sentenceBlastSaveV2';
+const LESSON_SIZE = 20;
+const LESSONS_PER_LEVEL = 2;
+const SAVE_KEY = 'sentenceBlastSaveV3';
 const DAILY_GOAL_TARGET = 5;
 
 const SENTENCES_BY_LEVEL = {
@@ -991,7 +1015,11 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "I am happy.",
       "pt": "Eu sou feliz.",
-      "words": ["I", "am", "happy"],
+      "words": [
+        "I",
+        "am",
+        "happy"
+      ],
       "pattern": "I + am + adjective",
       "explainEn": "Use am with I.",
       "explainPt": "Use am com I.",
@@ -1001,7 +1029,11 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "She likes coffee.",
       "pt": "Ela gosta de cafe.",
-      "words": ["She", "likes", "coffee"],
+      "words": [
+        "She",
+        "likes",
+        "coffee"
+      ],
       "pattern": "She + verb + s",
       "explainEn": "In present simple, he, she, it add s to the verb.",
       "explainPt": "No presente simples, he, she, it ganham s no verbo.",
@@ -1011,7 +1043,11 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "They are friends.",
       "pt": "Eles sao amigos.",
-      "words": ["They", "are", "friends"],
+      "words": [
+        "They",
+        "are",
+        "friends"
+      ],
       "pattern": "They + are + noun",
       "explainEn": "Use are with you, we, they.",
       "explainPt": "Use are com you, we, they.",
@@ -1021,7 +1057,12 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "He is my brother.",
       "pt": "Ele e meu irmao.",
-      "words": ["He", "is", "my", "brother"],
+      "words": [
+        "He",
+        "is",
+        "my",
+        "brother"
+      ],
       "pattern": "He + is + my + noun",
       "explainEn": "Use is with he, she, it. My comes before the noun.",
       "explainPt": "Use is com he, she, it. My vem antes do substantivo.",
@@ -1031,7 +1072,11 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "We like music.",
       "pt": "Nos gostamos de musica.",
-      "words": ["We", "like", "music"],
+      "words": [
+        "We",
+        "like",
+        "music"
+      ],
       "pattern": "We + verb",
       "explainEn": "With we, the verb has no s.",
       "explainPt": "Com we, o verbo nao tem s.",
@@ -1041,7 +1086,12 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "I have a dog.",
       "pt": "Eu tenho um cachorro.",
-      "words": ["I", "have", "a", "dog"],
+      "words": [
+        "I",
+        "have",
+        "a",
+        "dog"
+      ],
       "pattern": "I + have + a + noun",
       "explainEn": "Use a before a single countable noun.",
       "explainPt": "Use a antes de um substantivo contavel no singular.",
@@ -1051,7 +1101,12 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "She is a teacher.",
       "pt": "Ela e professora.",
-      "words": ["She", "is", "a", "teacher"],
+      "words": [
+        "She",
+        "is",
+        "a",
+        "teacher"
+      ],
       "pattern": "She + is + a + job",
       "explainEn": "Use a before a job in singular.",
       "explainPt": "Use a antes de uma profissao no singular.",
@@ -1061,7 +1116,12 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "It is sunny today.",
       "pt": "Hoje esta ensolarado.",
-      "words": ["It", "is", "sunny", "today"],
+      "words": [
+        "It",
+        "is",
+        "sunny",
+        "today"
+      ],
       "pattern": "It + is + adjective + today",
       "explainEn": "Use it for weather.",
       "explainPt": "Use it para o tempo.",
@@ -1071,7 +1131,12 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "You are my friend.",
       "pt": "Voce e meu amigo.",
-      "words": ["You", "are", "my", "friend"],
+      "words": [
+        "You",
+        "are",
+        "my",
+        "friend"
+      ],
       "pattern": "You + are + my + noun",
       "explainEn": "Use are with you, even for one person.",
       "explainPt": "Use are com you, mesmo para uma pessoa.",
@@ -1081,7 +1146,11 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "He likes soccer.",
       "pt": "Ele gosta de futebol.",
-      "words": ["He", "likes", "soccer"],
+      "words": [
+        "He",
+        "likes",
+        "soccer"
+      ],
       "pattern": "He + verb + s + noun",
       "explainEn": "He takes likes, with s.",
       "explainPt": "He usa likes, com s.",
@@ -1091,7 +1160,11 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "I drink water.",
       "pt": "Eu bebo agua.",
-      "words": ["I", "drink", "water"],
+      "words": [
+        "I",
+        "drink",
+        "water"
+      ],
       "pattern": "I + verb + noun",
       "explainEn": "With I, the verb has no s.",
       "explainPt": "Com I, o verbo nao tem s.",
@@ -1101,7 +1174,12 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "She has a cat.",
       "pt": "Ela tem um gato.",
-      "words": ["She", "has", "a", "cat"],
+      "words": [
+        "She",
+        "has",
+        "a",
+        "cat"
+      ],
       "pattern": "She + has + a + noun",
       "explainEn": "She uses has, not have.",
       "explainPt": "She usa has, nao have.",
@@ -1111,7 +1189,12 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "We are happy today.",
       "pt": "Nos estamos felizes hoje.",
-      "words": ["We", "are", "happy", "today"],
+      "words": [
+        "We",
+        "are",
+        "happy",
+        "today"
+      ],
       "pattern": "We + are + adjective + today",
       "explainEn": "Today goes at the end.",
       "explainPt": "Today vai no fim.",
@@ -1121,7 +1204,11 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "They like pizza.",
       "pt": "Eles gostam de pizza.",
-      "words": ["They", "like", "pizza"],
+      "words": [
+        "They",
+        "like",
+        "pizza"
+      ],
       "pattern": "They + verb",
       "explainEn": "With they, the verb has no s.",
       "explainPt": "Com they, o verbo nao tem s.",
@@ -1131,7 +1218,12 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "I am a student.",
       "pt": "Eu sou estudante.",
-      "words": ["I", "am", "a", "student"],
+      "words": [
+        "I",
+        "am",
+        "a",
+        "student"
+      ],
       "pattern": "I + am + a + noun",
       "explainEn": "Use a before a single noun.",
       "explainPt": "Use a antes de um substantivo no singular.",
@@ -1141,7 +1233,12 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "He is very tall.",
       "pt": "Ele e muito alto.",
-      "words": ["He", "is", "very", "tall"],
+      "words": [
+        "He",
+        "is",
+        "very",
+        "tall"
+      ],
       "pattern": "He + is + very + adjective",
       "explainEn": "Very comes before the adjective.",
       "explainPt": "Very vem antes do adjetivo.",
@@ -1151,7 +1248,11 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "She drinks milk.",
       "pt": "Ela bebe leite.",
-      "words": ["She", "drinks", "milk"],
+      "words": [
+        "She",
+        "drinks",
+        "milk"
+      ],
       "pattern": "She + verb + s + noun",
       "explainEn": "She takes drinks, with s.",
       "explainPt": "She usa drinks, com s.",
@@ -1161,7 +1262,12 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "We have two books.",
       "pt": "Nos temos dois livros.",
-      "words": ["We", "have", "two", "books"],
+      "words": [
+        "We",
+        "have",
+        "two",
+        "books"
+      ],
       "pattern": "We + have + number + noun",
       "explainEn": "Use the plural noun after a number.",
       "explainPt": "Use o substantivo no plural depois do numero.",
@@ -1171,7 +1277,13 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "It is a red car.",
       "pt": "E um carro vermelho.",
-      "words": ["It", "is", "a", "red", "car"],
+      "words": [
+        "It",
+        "is",
+        "a",
+        "red",
+        "car"
+      ],
       "pattern": "It + is + a + adjective + noun",
       "explainEn": "The adjective comes before the noun.",
       "explainPt": "O adjetivo vem antes do substantivo.",
@@ -1181,19 +1293,326 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "You like English.",
       "pt": "Voce gosta de ingles.",
-      "words": ["You", "like", "English"],
+      "words": [
+        "You",
+        "like",
+        "English"
+      ],
       "pattern": "You + verb + noun",
       "explainEn": "With you, the verb has no s.",
       "explainPt": "Com you, o verbo nao tem s.",
       "example": "You like music.",
       "mistake": "Do not say: You likes English."
+    },
+    {
+      "en": "I like apples.",
+      "pt": "Eu gosto de macas.",
+      "words": [
+        "I",
+        "like",
+        "apples"
+      ],
+      "pattern": "I + verb + noun",
+      "explainEn": "Like has no s with I.",
+      "explainPt": "Like nao tem s com I.",
+      "example": "I like oranges.",
+      "mistake": "Do not say: I likes apples."
+    },
+    {
+      "en": "She is my friend.",
+      "pt": "Ela e minha amiga.",
+      "words": [
+        "She",
+        "is",
+        "my",
+        "friend"
+      ],
+      "pattern": "She + is + my + noun",
+      "explainEn": "Use is with she.",
+      "explainPt": "Use is com she.",
+      "example": "He is my friend.",
+      "mistake": "Do not say: She are my friend."
+    },
+    {
+      "en": "We have a car.",
+      "pt": "Nos temos um carro.",
+      "words": [
+        "We",
+        "have",
+        "a",
+        "car"
+      ],
+      "pattern": "We + have + a + noun",
+      "explainEn": "Have has no s with we.",
+      "explainPt": "Have nao tem s com we.",
+      "example": "They have a bike.",
+      "mistake": "Do not say: We has a car."
+    },
+    {
+      "en": "He is a cook.",
+      "pt": "Ele e cozinheiro.",
+      "words": [
+        "He",
+        "is",
+        "a",
+        "cook"
+      ],
+      "pattern": "He + is + a + job",
+      "explainEn": "Use a before a job.",
+      "explainPt": "Use a antes de uma profissao.",
+      "example": "She is a nurse.",
+      "mistake": "Do not say: He is cook."
+    },
+    {
+      "en": "It is very cold.",
+      "pt": "Esta muito frio.",
+      "words": [
+        "It",
+        "is",
+        "very",
+        "cold"
+      ],
+      "pattern": "It + is + very + adjective",
+      "explainEn": "Very comes before cold.",
+      "explainPt": "Very vem antes de cold.",
+      "example": "It is very hot.",
+      "mistake": "Do not say: It is cold very."
+    },
+    {
+      "en": "They are my parents.",
+      "pt": "Eles sao meus pais.",
+      "words": [
+        "They",
+        "are",
+        "my",
+        "parents"
+      ],
+      "pattern": "They + are + my + noun",
+      "explainEn": "Are goes with they.",
+      "explainPt": "Are vai com they.",
+      "example": "They are my teachers.",
+      "mistake": "Do not say: They is my parents."
+    },
+    {
+      "en": "I am very hungry.",
+      "pt": "Eu estou com muita fome.",
+      "words": [
+        "I",
+        "am",
+        "very",
+        "hungry"
+      ],
+      "pattern": "I + am + very + adjective",
+      "explainEn": "Am goes with I, very goes before hungry.",
+      "explainPt": "Am vai com I, very vai antes de hungry.",
+      "example": "She is very hungry.",
+      "mistake": "Do not say: I is very hungry."
+    },
+    {
+      "en": "She likes bananas.",
+      "pt": "Ela gosta de bananas.",
+      "words": [
+        "She",
+        "likes",
+        "bananas"
+      ],
+      "pattern": "She + verb + s + noun",
+      "explainEn": "Add s to like with she.",
+      "explainPt": "Acrescente s a like com she.",
+      "example": "He likes bananas.",
+      "mistake": "Do not say: She like bananas."
+    },
+    {
+      "en": "We like rice.",
+      "pt": "Nos gostamos de arroz.",
+      "words": [
+        "We",
+        "like",
+        "rice"
+      ],
+      "pattern": "We + verb + noun",
+      "explainEn": "Like has no s with we.",
+      "explainPt": "Like nao tem s com we.",
+      "example": "They like rice.",
+      "mistake": "Do not say: We likes rice."
+    },
+    {
+      "en": "He has a bike.",
+      "pt": "Ele tem uma bicicleta.",
+      "words": [
+        "He",
+        "has",
+        "a",
+        "bike"
+      ],
+      "pattern": "He + has + a + noun",
+      "explainEn": "He uses has, not have.",
+      "explainPt": "He usa has, nao have.",
+      "example": "She has a bike.",
+      "mistake": "Do not say: He have a bike."
+    },
+    {
+      "en": "You are very kind.",
+      "pt": "Voce e muito gentil.",
+      "words": [
+        "You",
+        "are",
+        "very",
+        "kind"
+      ],
+      "pattern": "You + are + very + adjective",
+      "explainEn": "Are goes with you.",
+      "explainPt": "Are vai com you.",
+      "example": "They are very kind.",
+      "mistake": "Do not say: You is very kind."
+    },
+    {
+      "en": "I have two sisters.",
+      "pt": "Eu tenho duas irmas.",
+      "words": [
+        "I",
+        "have",
+        "two",
+        "sisters"
+      ],
+      "pattern": "I + have + number + noun",
+      "explainEn": "Use the plural noun after two.",
+      "explainPt": "Use o substantivo no plural depois de two.",
+      "example": "I have two brothers.",
+      "mistake": "Do not say: I have two sister."
+    },
+    {
+      "en": "It is a green house.",
+      "pt": "E uma casa verde.",
+      "words": [
+        "It",
+        "is",
+        "a",
+        "green",
+        "house"
+      ],
+      "pattern": "It + is + a + adjective + noun",
+      "explainEn": "Green comes before the noun.",
+      "explainPt": "Green vem antes do substantivo.",
+      "example": "It is a white house.",
+      "mistake": "Do not say: It is a house green."
+    },
+    {
+      "en": "She is very smart.",
+      "pt": "Ela e muito inteligente.",
+      "words": [
+        "She",
+        "is",
+        "very",
+        "smart"
+      ],
+      "pattern": "She + is + very + adjective",
+      "explainEn": "Is goes with she.",
+      "explainPt": "Is vai com she.",
+      "example": "He is very smart.",
+      "mistake": "Do not say: She are very smart."
+    },
+    {
+      "en": "They drink juice.",
+      "pt": "Eles bebem suco.",
+      "words": [
+        "They",
+        "drink",
+        "juice"
+      ],
+      "pattern": "They + verb + noun",
+      "explainEn": "Drink has no s with they.",
+      "explainPt": "Drink nao tem s com they.",
+      "example": "We drink juice.",
+      "mistake": "Do not say: They drinks juice."
+    },
+    {
+      "en": "We are at home.",
+      "pt": "Nos estamos em casa.",
+      "words": [
+        "We",
+        "are",
+        "at",
+        "home"
+      ],
+      "pattern": "We + are + at + home",
+      "explainEn": "Use at for home.",
+      "explainPt": "Use at para home.",
+      "example": "They are at home.",
+      "mistake": "Do not say: We is at home."
+    },
+    {
+      "en": "He likes orange juice.",
+      "pt": "Ele gosta de suco de laranja.",
+      "words": [
+        "He",
+        "likes",
+        "orange",
+        "juice"
+      ],
+      "pattern": "He + verb + s + adjective + noun",
+      "explainEn": "Orange comes before the noun.",
+      "explainPt": "Orange vem antes do substantivo.",
+      "example": "She likes orange juice.",
+      "mistake": "Do not say: He like orange juice."
+    },
+    {
+      "en": "I am a dancer.",
+      "pt": "Eu sou dancarino.",
+      "words": [
+        "I",
+        "am",
+        "a",
+        "dancer"
+      ],
+      "pattern": "I + am + a + noun",
+      "explainEn": "Use a before a job or role.",
+      "explainPt": "Use a antes de um trabalho.",
+      "example": "I am a singer.",
+      "mistake": "Do not say: I am dancer."
+    },
+    {
+      "en": "She has two dogs.",
+      "pt": "Ela tem dois cachorros.",
+      "words": [
+        "She",
+        "has",
+        "two",
+        "dogs"
+      ],
+      "pattern": "She + has + number + noun",
+      "explainEn": "Dogs is plural after two.",
+      "explainPt": "Dogs e plural depois de two.",
+      "example": "He has two dogs.",
+      "mistake": "Do not say: She has two dog."
+    },
+    {
+      "en": "You like my music.",
+      "pt": "Voce gosta da minha musica.",
+      "words": [
+        "You",
+        "like",
+        "my",
+        "music"
+      ],
+      "pattern": "You + verb + my + noun",
+      "explainEn": "Like has no s with you.",
+      "explainPt": "Like nao tem s com you.",
+      "example": "You like my songs.",
+      "mistake": "Do not say: You likes my music."
     }
   ],
   "intermediate": [
     {
       "en": "I went to school yesterday.",
       "pt": "Eu fui para a escola ontem.",
-      "words": ["I", "went", "to", "school", "yesterday"],
+      "words": [
+        "I",
+        "went",
+        "to",
+        "school",
+        "yesterday"
+      ],
       "pattern": "Subject + went + to + place + yesterday",
       "explainEn": "Went is the past of go. Yesterday goes at the end.",
       "explainPt": "Went e o passado de go. Yesterday vai no fim.",
@@ -1203,7 +1622,14 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "She is reading a book now.",
       "pt": "Ela esta lendo um livro agora.",
-      "words": ["She", "is", "reading", "a", "book", "now"],
+      "words": [
+        "She",
+        "is",
+        "reading",
+        "a",
+        "book",
+        "now"
+      ],
       "pattern": "She + is + verb + ing + now",
       "explainEn": "Present continuous is be + verb ing, for now.",
       "explainPt": "Presente continuo e be + verbo ing, para agora.",
@@ -1213,7 +1639,12 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "We will travel tomorrow.",
       "pt": "Nos vamos viajar amanha.",
-      "words": ["We", "will", "travel", "tomorrow"],
+      "words": [
+        "We",
+        "will",
+        "travel",
+        "tomorrow"
+      ],
       "pattern": "We + will + verb",
       "explainEn": "Will + verb is future, no s, no to.",
       "explainPt": "Will + verbo e futuro, sem s, sem to.",
@@ -1223,7 +1654,13 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "They played soccer last Sunday.",
       "pt": "Eles jogaram futebol no domingo passado.",
-      "words": ["They", "played", "soccer", "last", "Sunday"],
+      "words": [
+        "They",
+        "played",
+        "soccer",
+        "last",
+        "Sunday"
+      ],
       "pattern": "Subject + verb + ed + last + time",
       "explainEn": "Regular past adds ed.",
       "explainPt": "Passado regular ganha ed.",
@@ -1233,7 +1670,13 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "He does not like coffee.",
       "pt": "Ele nao gosta de cafe.",
-      "words": ["He", "does", "not", "like", "coffee"],
+      "words": [
+        "He",
+        "does",
+        "not",
+        "like",
+        "coffee"
+      ],
       "pattern": "He + does not + verb",
       "explainEn": "After does not, the verb has no s.",
       "explainPt": "Depois de does not, o verbo nao tem s.",
@@ -1243,7 +1686,12 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "Where do you live?",
       "pt": "Onde voce mora?",
-      "words": ["Where", "do", "you", "live"],
+      "words": [
+        "Where",
+        "do",
+        "you",
+        "live"
+      ],
       "pattern": "Where + do + you + verb",
       "explainEn": "Questions start with Where, then do, then the subject.",
       "explainPt": "Perguntas comecam com Where, depois do, depois o sujeito.",
@@ -1253,7 +1701,14 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "I am taller than my brother.",
       "pt": "Eu sou mais alto que meu irmao.",
-      "words": ["I", "am", "taller", "than", "my", "brother"],
+      "words": [
+        "I",
+        "am",
+        "taller",
+        "than",
+        "my",
+        "brother"
+      ],
       "pattern": "taller + than",
       "explainEn": "Comparatives add er, then than.",
       "explainPt": "Comparativos ganham er, depois than.",
@@ -1263,7 +1718,14 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "She bought a new dress yesterday.",
       "pt": "Ela comprou um vestido novo ontem.",
-      "words": ["She", "bought", "a", "new", "dress", "yesterday"],
+      "words": [
+        "She",
+        "bought",
+        "a",
+        "new",
+        "dress",
+        "yesterday"
+      ],
       "pattern": "She + bought + a + new + noun",
       "explainEn": "Bought is the past of buy. New comes before the noun.",
       "explainPt": "Bought e o passado de buy. New vem antes do substantivo.",
@@ -1273,7 +1735,14 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "We are going to the beach.",
       "pt": "Nos estamos indo para a praia.",
-      "words": ["We", "are", "going", "to", "the", "beach"],
+      "words": [
+        "We",
+        "are",
+        "going",
+        "to",
+        "the",
+        "beach"
+      ],
       "pattern": "We + are + going to + place",
       "explainEn": "Going to is a future plan, with to + the.",
       "explainPt": "Going to e um plano futuro, com to + the.",
@@ -1283,7 +1752,13 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "Did you watch the movie?",
       "pt": "Voce assistiu ao filme?",
-      "words": ["Did", "you", "watch", "the", "movie"],
+      "words": [
+        "Did",
+        "you",
+        "watch",
+        "the",
+        "movie"
+      ],
       "pattern": "Did + you + verb",
       "explainEn": "After did, the verb is in base form, no ed.",
       "explainPt": "Depois de did, o verbo fica na forma base, sem ed.",
@@ -1293,7 +1768,14 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "He works in a big office.",
       "pt": "Ele trabalha em um escritorio grande.",
-      "words": ["He", "works", "in", "a", "big", "office"],
+      "words": [
+        "He",
+        "works",
+        "in",
+        "a",
+        "big",
+        "office"
+      ],
       "pattern": "He + works + in + a + adjective + noun",
       "explainEn": "Use in for a place, big before office.",
       "explainPt": "Use in para lugar, big antes de office.",
@@ -1303,7 +1785,15 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "I have lived here for five years.",
       "pt": "Eu moro aqui ha cinco anos.",
-      "words": ["I", "have", "lived", "here", "for", "five", "years"],
+      "words": [
+        "I",
+        "have",
+        "lived",
+        "here",
+        "for",
+        "five",
+        "years"
+      ],
       "pattern": "I + have + lived + for + time",
       "explainEn": "Present perfect is have + past participle, with for + time.",
       "explainPt": "Present perfect e have + participio, com for + tempo.",
@@ -1313,7 +1803,15 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "She always drinks water in the morning.",
       "pt": "Ela sempre bebe agua de manha.",
-      "words": ["She", "always", "drinks", "water", "in", "the", "morning"],
+      "words": [
+        "She",
+        "always",
+        "drinks",
+        "water",
+        "in",
+        "the",
+        "morning"
+      ],
       "pattern": "She + always + verb + s",
       "explainEn": "Always goes before the verb.",
       "explainPt": "Always vai antes do verbo.",
@@ -1323,7 +1821,13 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "They are watching TV now.",
       "pt": "Eles estao assistindo TV agora.",
-      "words": ["They", "are", "watching", "TV", "now"],
+      "words": [
+        "They",
+        "are",
+        "watching",
+        "TV",
+        "now"
+      ],
       "pattern": "They + are + verb + ing + now",
       "explainEn": "Are + verb ing is present continuous for they.",
       "explainPt": "Are + verbo ing e presente continuo para they.",
@@ -1333,7 +1837,14 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "My father cooks dinner every day.",
       "pt": "Meu pai cozinha o jantar todos os dias.",
-      "words": ["My", "father", "cooks", "dinner", "every", "day"],
+      "words": [
+        "My",
+        "father",
+        "cooks",
+        "dinner",
+        "every",
+        "day"
+      ],
       "pattern": "My father + cooks + every day",
       "explainEn": "Father is he, so the verb adds s.",
       "explainPt": "Father e he, entao o verbo ganha s.",
@@ -1343,7 +1854,15 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "We did not go to school yesterday.",
       "pt": "Nos nao fomos para a escola ontem.",
-      "words": ["We", "did", "not", "go", "to", "school", "yesterday"],
+      "words": [
+        "We",
+        "did",
+        "not",
+        "go",
+        "to",
+        "school",
+        "yesterday"
+      ],
       "pattern": "We + did not + go",
       "explainEn": "After did not, the verb is in base form, go not went.",
       "explainPt": "Depois de did not, o verbo fica na base, go e nao went.",
@@ -1353,7 +1872,14 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "What time does the bus leave?",
       "pt": "A que horas o onibus sai?",
-      "words": ["What", "time", "does", "the", "bus", "leave"],
+      "words": [
+        "What",
+        "time",
+        "does",
+        "the",
+        "bus",
+        "leave"
+      ],
       "pattern": "What time + does + subject + verb",
       "explainEn": "With he, she, it, questions use does, and the verb has no s.",
       "explainPt": "Com he, she, it, perguntas usam does, e o verbo nao tem s.",
@@ -1363,7 +1889,15 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "I like to read books at night.",
       "pt": "Eu gosto de ler livros a noite.",
-      "words": ["I", "like", "to", "read", "books", "at", "night"],
+      "words": [
+        "I",
+        "like",
+        "to",
+        "read",
+        "books",
+        "at",
+        "night"
+      ],
       "pattern": "like + to + verb",
       "explainEn": "Like to + verb is a habit. At night is a fixed phrase.",
       "explainPt": "Like to + verbo e um habito. At night e uma expressao fixa.",
@@ -1373,7 +1907,15 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "He is the best student in class.",
       "pt": "Ele e o melhor aluno da turma.",
-      "words": ["He", "is", "the", "best", "student", "in", "class"],
+      "words": [
+        "He",
+        "is",
+        "the",
+        "best",
+        "student",
+        "in",
+        "class"
+      ],
       "pattern": "the + best + noun",
       "explainEn": "Best is the superlative of good. Use the before it.",
       "explainPt": "Best e o superlativo de good. Use the antes.",
@@ -1383,19 +1925,387 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "She will call you later.",
       "pt": "Ela vai ligar para voce mais tarde.",
-      "words": ["She", "will", "call", "you", "later"],
+      "words": [
+        "She",
+        "will",
+        "call",
+        "you",
+        "later"
+      ],
       "pattern": "She + will + verb + later",
       "explainEn": "Will + verb is future. Later goes at the end.",
       "explainPt": "Will + verbo e futuro. Later vai no fim.",
       "example": "I will call you later.",
       "mistake": "Do not say: She will calls you later."
+    },
+    {
+      "en": "I walked to the park yesterday.",
+      "pt": "Eu caminhei ate o parque ontem.",
+      "words": [
+        "I",
+        "walked",
+        "to",
+        "the",
+        "park",
+        "yesterday"
+      ],
+      "pattern": "I + walked + to + place + yesterday",
+      "explainEn": "Walked is the past of walk.",
+      "explainPt": "Walked e o passado de walk.",
+      "example": "I walked to school yesterday.",
+      "mistake": "Do not say: I walk to the park yesterday."
+    },
+    {
+      "en": "She will visit her grandmother tomorrow.",
+      "pt": "Ela vai visitar a avo amanha.",
+      "words": [
+        "She",
+        "will",
+        "visit",
+        "her",
+        "grandmother",
+        "tomorrow"
+      ],
+      "pattern": "She + will + verb + noun + tomorrow",
+      "explainEn": "Visit has no s after will.",
+      "explainPt": "Visit nao tem s depois de will.",
+      "example": "She will visit her mother tomorrow.",
+      "mistake": "Do not say: She will visits her grandmother tomorrow."
+    },
+    {
+      "en": "They are cooking dinner right now.",
+      "pt": "Eles estao cozinhando o jantar agora.",
+      "words": [
+        "They",
+        "are",
+        "cooking",
+        "dinner",
+        "right",
+        "now"
+      ],
+      "pattern": "They + are + verb + ing + right now",
+      "explainEn": "Are + cooking is present continuous.",
+      "explainPt": "Are + cooking e presente continuo.",
+      "example": "We are cooking lunch right now.",
+      "mistake": "Do not say: They cooking dinner right now."
+    },
+    {
+      "en": "Did she finish her homework last night?",
+      "pt": "Ela terminou a licao de casa ontem a noite?",
+      "words": [
+        "Did",
+        "she",
+        "finish",
+        "her",
+        "homework",
+        "last",
+        "night"
+      ],
+      "pattern": "Did + she + verb + noun + last night",
+      "explainEn": "After did, finish is in base form.",
+      "explainPt": "Depois de did, finish fica na forma base.",
+      "example": "Did he finish his work last night?",
+      "mistake": "Do not say: Did she finished her homework last night?"
+    },
+    {
+      "en": "He is stronger than his cousin.",
+      "pt": "Ele e mais forte que o primo dele.",
+      "words": [
+        "He",
+        "is",
+        "stronger",
+        "than",
+        "his",
+        "cousin"
+      ],
+      "pattern": "stronger + than",
+      "explainEn": "Stronger is the comparative of strong.",
+      "explainPt": "Stronger e o comparativo de strong.",
+      "example": "She is stronger than her sister.",
+      "mistake": "Do not say: He is more stronger than his cousin."
+    },
+    {
+      "en": "We have known her since last year.",
+      "pt": "Nos a conhecemos desde o ano passado.",
+      "words": [
+        "We",
+        "have",
+        "known",
+        "her",
+        "since",
+        "last",
+        "year"
+      ],
+      "pattern": "have + known + since + time",
+      "explainEn": "Known is the past participle of know.",
+      "explainPt": "Known e o participio de know.",
+      "example": "We have known him since last year.",
+      "mistake": "Do not say: We have know her since last year."
+    },
+    {
+      "en": "Where does your sister study English?",
+      "pt": "Onde sua irma estuda ingles?",
+      "words": [
+        "Where",
+        "does",
+        "your",
+        "sister",
+        "study",
+        "English"
+      ],
+      "pattern": "Where + does + subject + verb",
+      "explainEn": "With she, questions use does.",
+      "explainPt": "Com she, perguntas usam does.",
+      "example": "Where does your brother study English?",
+      "mistake": "Do not say: Where does your sister studies English?"
+    },
+    {
+      "en": "I am going to buy a ticket.",
+      "pt": "Eu vou comprar um ingresso.",
+      "words": [
+        "I",
+        "am",
+        "going",
+        "to",
+        "buy",
+        "a",
+        "ticket"
+      ],
+      "pattern": "am + going to + verb",
+      "explainEn": "Going to + verb is a future plan.",
+      "explainPt": "Going to + verbo e um plano futuro.",
+      "example": "She is going to buy a ticket.",
+      "mistake": "Do not say: I am going to buyed a ticket."
+    },
+    {
+      "en": "She does not watch TV at night.",
+      "pt": "Ela nao assiste TV a noite.",
+      "words": [
+        "She",
+        "does",
+        "not",
+        "watch",
+        "TV",
+        "at",
+        "night"
+      ],
+      "pattern": "She + does not + verb",
+      "explainEn": "After does not, watch has no s.",
+      "explainPt": "Depois de does not, watch nao tem s.",
+      "example": "He does not watch TV at night.",
+      "mistake": "Do not say: She does not watches TV at night."
+    },
+    {
+      "en": "This book is better than that one.",
+      "pt": "Este livro e melhor que aquele.",
+      "words": [
+        "This",
+        "book",
+        "is",
+        "better",
+        "than",
+        "that",
+        "one"
+      ],
+      "pattern": "better + than",
+      "explainEn": "Better is the comparative of good.",
+      "explainPt": "Better e o comparativo de good.",
+      "example": "This movie is better than that one.",
+      "mistake": "Do not say: This book is more better than that one."
+    },
+    {
+      "en": "They cleaned the house last weekend.",
+      "pt": "Eles limparam a casa no fim de semana passado.",
+      "words": [
+        "They",
+        "cleaned",
+        "the",
+        "house",
+        "last",
+        "weekend"
+      ],
+      "pattern": "cleaned + the + house + last weekend",
+      "explainEn": "Cleaned is the past of clean.",
+      "explainPt": "Cleaned e o passado de clean.",
+      "example": "We cleaned the house last weekend.",
+      "mistake": "Do not say: They clean the house last weekend."
+    },
+    {
+      "en": "What did you eat for lunch?",
+      "pt": "O que voce comeu no almoco?",
+      "words": [
+        "What",
+        "did",
+        "you",
+        "eat",
+        "for",
+        "lunch"
+      ],
+      "pattern": "What + did + you + verb",
+      "explainEn": "After did, eat is in base form.",
+      "explainPt": "Depois de did, eat fica na forma base.",
+      "example": "What did you eat for dinner?",
+      "mistake": "Do not say: What did you ate for lunch?"
+    },
+    {
+      "en": "She has worked here for three months.",
+      "pt": "Ela trabalha aqui ha tres meses.",
+      "words": [
+        "She",
+        "has",
+        "worked",
+        "here",
+        "for",
+        "three",
+        "months"
+      ],
+      "pattern": "has + worked + for + time",
+      "explainEn": "Worked is the past participle of work.",
+      "explainPt": "Worked e o participio de work.",
+      "example": "He has worked here for three months.",
+      "mistake": "Do not say: She has work here for three months."
+    },
+    {
+      "en": "I will meet my friend at noon.",
+      "pt": "Eu vou encontrar meu amigo ao meio dia.",
+      "words": [
+        "I",
+        "will",
+        "meet",
+        "my",
+        "friend",
+        "at",
+        "noon"
+      ],
+      "pattern": "will + meet + at + noon",
+      "explainEn": "Meet has no s after will.",
+      "explainPt": "Meet nao tem s depois de will.",
+      "example": "I will meet my teacher at noon.",
+      "mistake": "Do not say: I will meets my friend at noon."
+    },
+    {
+      "en": "He is listening to music right now.",
+      "pt": "Ele esta ouvindo musica agora.",
+      "words": [
+        "He",
+        "is",
+        "listening",
+        "to",
+        "music",
+        "right",
+        "now"
+      ],
+      "pattern": "is + listening + to + noun + right now",
+      "explainEn": "Listening is verb ing after is.",
+      "explainPt": "Listening e verbo ing depois de is.",
+      "example": "She is listening to music right now.",
+      "mistake": "Do not say: He listening to music right now."
+    },
+    {
+      "en": "My mother is taller than my father.",
+      "pt": "Minha mae e mais alta que meu pai.",
+      "words": [
+        "My",
+        "mother",
+        "is",
+        "taller",
+        "than",
+        "my",
+        "father"
+      ],
+      "pattern": "taller + than",
+      "explainEn": "Taller is the comparative of tall.",
+      "explainPt": "Taller e o comparativo de tall.",
+      "example": "My sister is taller than my brother.",
+      "mistake": "Do not say: My mother is more taller than my father."
+    },
+    {
+      "en": "We did not watch the game yesterday.",
+      "pt": "Nos nao assistimos ao jogo ontem.",
+      "words": [
+        "We",
+        "did",
+        "not",
+        "watch",
+        "the",
+        "game",
+        "yesterday"
+      ],
+      "pattern": "did not + watch",
+      "explainEn": "After did not, watch is in base form.",
+      "explainPt": "Depois de did not, watch fica na forma base.",
+      "example": "They did not watch the game yesterday.",
+      "mistake": "Do not say: We did not watched the game yesterday."
+    },
+    {
+      "en": "She is going to start tomorrow.",
+      "pt": "Ela vai comecar amanha.",
+      "words": [
+        "She",
+        "is",
+        "going",
+        "to",
+        "start",
+        "tomorrow"
+      ],
+      "pattern": "is + going to + verb + tomorrow",
+      "explainEn": "Going to + start is a future plan.",
+      "explainPt": "Going to + start e um plano futuro.",
+      "example": "He is going to start tomorrow.",
+      "mistake": "Do not say: She is going to starts tomorrow."
+    },
+    {
+      "en": "I have read this book twice before.",
+      "pt": "Eu li este livro duas vezes antes.",
+      "words": [
+        "I",
+        "have",
+        "read",
+        "this",
+        "book",
+        "twice",
+        "before"
+      ],
+      "pattern": "have + read + twice + before",
+      "explainEn": "Read is the past participle of read.",
+      "explainPt": "Read e o participio de read.",
+      "example": "I have seen this movie twice before.",
+      "mistake": "Do not say: I have readed this book twice before."
+    },
+    {
+      "en": "Does your father work on Sundays?",
+      "pt": "Seu pai trabalha aos domingos?",
+      "words": [
+        "Does",
+        "your",
+        "father",
+        "work",
+        "on",
+        "Sundays"
+      ],
+      "pattern": "Does + subject + verb",
+      "explainEn": "With he, questions use does.",
+      "explainPt": "Com he, perguntas usam does.",
+      "example": "Does your mother work on Sundays?",
+      "mistake": "Do not say: Does your father works on Sundays?"
     }
   ],
   "advanced": [
     {
       "en": "If I had more time, I would travel the world.",
       "pt": "Se eu tivesse mais tempo, eu viajaria pelo mundo.",
-      "words": ["If", "I", "had", "more", "time", "I", "would", "travel", "the", "world"],
+      "words": [
+        "If",
+        "I",
+        "had",
+        "more",
+        "time",
+        "I",
+        "would",
+        "travel",
+        "the",
+        "world"
+      ],
       "pattern": "If + past, would + verb",
       "explainEn": "Second conditional is if + past, would + verb, for an unreal present.",
       "explainPt": "Second conditional e if + passado, would + verbo, para um presente irreal.",
@@ -1405,7 +2315,16 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "The book was written by a famous author.",
       "pt": "O livro foi escrito por um autor famoso.",
-      "words": ["The", "book", "was", "written", "by", "a", "famous", "author"],
+      "words": [
+        "The",
+        "book",
+        "was",
+        "written",
+        "by",
+        "a",
+        "famous",
+        "author"
+      ],
       "pattern": "was + written + by",
       "explainEn": "Passive is be + past participle, by shows who did it.",
       "explainPt": "Passiva e be + participio, by mostra quem fez.",
@@ -1415,7 +2334,16 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "I have been studying English for three years.",
       "pt": "Eu estudo ingles ha tres anos.",
-      "words": ["I", "have", "been", "studying", "English", "for", "three", "years"],
+      "words": [
+        "I",
+        "have",
+        "been",
+        "studying",
+        "English",
+        "for",
+        "three",
+        "years"
+      ],
       "pattern": "have + been + verb + ing + for",
       "explainEn": "Present perfect continuous is have been + verb ing, with for + time.",
       "explainPt": "Present perfect continuous e have been + verbo ing, com for + tempo.",
@@ -1425,7 +2353,16 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "She asked me if I wanted some coffee.",
       "pt": "Ela me perguntou se eu queria um cafe.",
-      "words": ["She", "asked", "me", "if", "I", "wanted", "some", "coffee"],
+      "words": [
+        "She",
+        "asked",
+        "me",
+        "if",
+        "I",
+        "wanted",
+        "some",
+        "coffee"
+      ],
       "pattern": "asked + if + past",
       "explainEn": "Reported questions use if, and the verb moves back one tense.",
       "explainPt": "Perguntas indiretas usam if, e o verbo volta um tempo.",
@@ -1435,7 +2372,17 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "By the time you arrive, I will have finished.",
       "pt": "Quando voce chegar, eu ja terei terminado.",
-      "words": ["By", "the", "time", "you", "arrive", "I", "will", "have", "finished"],
+      "words": [
+        "By",
+        "the",
+        "time",
+        "you",
+        "arrive",
+        "I",
+        "will",
+        "have",
+        "finished"
+      ],
       "pattern": "will + have + finished",
       "explainEn": "Future perfect is will have + past participle, for before a future time.",
       "explainPt": "Future perfect e will have + participio, para antes de um tempo futuro.",
@@ -1445,7 +2392,14 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "He gave up smoking last year.",
       "pt": "Ele parou de fumar no ano passado.",
-      "words": ["He", "gave", "up", "smoking", "last", "year"],
+      "words": [
+        "He",
+        "gave",
+        "up",
+        "smoking",
+        "last",
+        "year"
+      ],
       "pattern": "gave up + verb + ing",
       "explainEn": "Give up is a phrasal verb, it means stop, and takes verb ing.",
       "explainPt": "Give up e um phrasal verb, significa parar, e usa verbo ing.",
@@ -1455,7 +2409,15 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "The project must be completed by Friday.",
       "pt": "O projeto deve ser concluido ate sexta-feira.",
-      "words": ["The", "project", "must", "be", "completed", "by", "Friday"],
+      "words": [
+        "The",
+        "project",
+        "must",
+        "be",
+        "completed",
+        "by",
+        "Friday"
+      ],
       "pattern": "must + be + completed + by",
       "explainEn": "Passive with must is must be + past participle.",
       "explainPt": "Passiva com must e must be + participio.",
@@ -1465,7 +2427,17 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "Although it was raining, we went for a walk.",
       "pt": "Embora estivesse chovendo, nos fomos passear.",
-      "words": ["Although", "it", "was", "raining", "we", "went", "for", "a", "walk"],
+      "words": [
+        "Although",
+        "it",
+        "was",
+        "raining",
+        "we",
+        "went",
+        "for",
+        "a",
+        "walk"
+      ],
       "pattern": "Although + past, past",
       "explainEn": "Although means despite, and the second clause is still past.",
       "explainPt": "Although significa apesar de, e a segunda parte continua no passado.",
@@ -1475,7 +2447,15 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "I wish I could speak English fluently.",
       "pt": "Eu gostaria de falar ingles fluentemente.",
-      "words": ["I", "wish", "I", "could", "speak", "English", "fluently"],
+      "words": [
+        "I",
+        "wish",
+        "I",
+        "could",
+        "speak",
+        "English",
+        "fluently"
+      ],
       "pattern": "wish + could + verb",
       "explainEn": "Wish + could is for a wish about now.",
       "explainPt": "Wish + could e para um desejo sobre agora.",
@@ -1485,7 +2465,16 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "She has just finished reading that long novel.",
       "pt": "Ela acabou de terminar de ler aquele romance longo.",
-      "words": ["She", "has", "just", "finished", "reading", "that", "long", "novel"],
+      "words": [
+        "She",
+        "has",
+        "just",
+        "finished",
+        "reading",
+        "that",
+        "long",
+        "novel"
+      ],
       "pattern": "has + just + finished + verb + ing",
       "explainEn": "Just goes between has and the verb, for very recent past.",
       "explainPt": "Just vai entre has e o verbo, para passado muito recente.",
@@ -1495,7 +2484,17 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "If you study every day, you will improve quickly.",
       "pt": "Se voce estudar todos os dias, voce vai melhorar rapido.",
-      "words": ["If", "you", "study", "every", "day", "you", "will", "improve", "quickly"],
+      "words": [
+        "If",
+        "you",
+        "study",
+        "every",
+        "day",
+        "you",
+        "will",
+        "improve",
+        "quickly"
+      ],
       "pattern": "If + present, will + verb",
       "explainEn": "First conditional is if + present, will + verb, for a real future.",
       "explainPt": "First conditional e if + presente, will + verbo, para um futuro real.",
@@ -1505,7 +2504,16 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "The meeting was cancelled because of the storm.",
       "pt": "A reuniao foi cancelada por causa da tempestade.",
-      "words": ["The", "meeting", "was", "cancelled", "because", "of", "the", "storm"],
+      "words": [
+        "The",
+        "meeting",
+        "was",
+        "cancelled",
+        "because",
+        "of",
+        "the",
+        "storm"
+      ],
       "pattern": "was + cancelled + because of",
       "explainEn": "Passive was + past participle, because of + noun.",
       "explainPt": "Passiva was + participio, because of + substantivo.",
@@ -1515,7 +2523,16 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "He turned off the lights before he left.",
       "pt": "Ele apagou as luzes antes de sair.",
-      "words": ["He", "turned", "off", "the", "lights", "before", "he", "left"],
+      "words": [
+        "He",
+        "turned",
+        "off",
+        "the",
+        "lights",
+        "before",
+        "he",
+        "left"
+      ],
       "pattern": "turned off + noun + before + past",
       "explainEn": "Turn off is a separable phrasal verb, the noun goes between turn and off, or after.",
       "explainPt": "Turn off e um phrasal verb separavel, o substantivo vai no meio ou depois.",
@@ -1525,7 +2542,17 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "I would rather stay home than go out tonight.",
       "pt": "Eu prefiro ficar em casa do que sair hoje a noite.",
-      "words": ["I", "would", "rather", "stay", "home", "than", "go", "out", "tonight"],
+      "words": [
+        "I",
+        "would",
+        "rather",
+        "stay",
+        "home",
+        "than",
+        "go",
+        "out",
+        "tonight"
+      ],
       "pattern": "would rather + verb + than + verb",
       "explainEn": "Would rather is a preference, with than for the other choice.",
       "explainPt": "Would rather e uma preferencia, com than para a outra escolha.",
@@ -1535,7 +2562,15 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "She has been working here since 2020.",
       "pt": "Ela trabalha aqui desde 2020.",
-      "words": ["She", "has", "been", "working", "here", "since", "2020"],
+      "words": [
+        "She",
+        "has",
+        "been",
+        "working",
+        "here",
+        "since",
+        "2020"
+      ],
       "pattern": "has been + verb + ing + since",
       "explainEn": "Use since + a point in time, for + a period.",
       "explainPt": "Use since + um ponto no tempo, for + um periodo.",
@@ -1545,7 +2580,16 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "The teacher told us to do our homework.",
       "pt": "O professor nos disse para fazer a licao de casa.",
-      "words": ["The", "teacher", "told", "us", "to", "do", "our", "homework"],
+      "words": [
+        "The",
+        "teacher",
+        "told",
+        "us",
+        "to",
+        "do",
+        "our",
+        "homework"
+      ],
       "pattern": "told + us + to + verb",
       "explainEn": "Tell + person + to + verb is an instruction.",
       "explainPt": "Tell + pessoa + to + verbo e uma instrucao.",
@@ -1555,7 +2599,17 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "If I were you, I would take the job.",
       "pt": "Se eu fosse voce, eu aceitaria o emprego.",
-      "words": ["If", "I", "were", "you", "I", "would", "take", "the", "job"],
+      "words": [
+        "If",
+        "I",
+        "were",
+        "you",
+        "I",
+        "would",
+        "take",
+        "the",
+        "job"
+      ],
       "pattern": "If + were, would + verb",
       "explainEn": "In second conditional, I uses were, not was.",
       "explainPt": "No second conditional, I usa were, nao was.",
@@ -1565,7 +2619,16 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "We need to figure out this problem together.",
       "pt": "Nos precisamos resolver este problema juntos.",
-      "words": ["We", "need", "to", "figure", "out", "this", "problem", "together"],
+      "words": [
+        "We",
+        "need",
+        "to",
+        "figure",
+        "out",
+        "this",
+        "problem",
+        "together"
+      ],
       "pattern": "figure out + noun",
       "explainEn": "Figure out is a phrasal verb, it means solve or understand.",
       "explainPt": "Figure out e um phrasal verb, significa resolver ou entender.",
@@ -1575,7 +2638,16 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "He was driving home when the phone rang.",
       "pt": "Ele estava dirigindo para casa quando o telefone tocou.",
-      "words": ["He", "was", "driving", "home", "when", "the", "phone", "rang"],
+      "words": [
+        "He",
+        "was",
+        "driving",
+        "home",
+        "when",
+        "the",
+        "phone",
+        "rang"
+      ],
       "pattern": "was + verb + ing + when + past",
       "explainEn": "Past continuous is was + verb ing, interrupted by when + past simple.",
       "explainPt": "Past continuous e was + verbo ing, interrompido por when + passado simples.",
@@ -1585,17 +2657,1738 @@ const SENTENCES_BY_LEVEL = {
     {
       "en": "She will have worked here for ten years.",
       "pt": "Ela tera trabalhado aqui por dez anos.",
-      "words": ["She", "will", "have", "worked", "here", "for", "ten", "years"],
+      "words": [
+        "She",
+        "will",
+        "have",
+        "worked",
+        "here",
+        "for",
+        "ten",
+        "years"
+      ],
       "pattern": "will + have + worked + for",
       "explainEn": "Future perfect is will have + past participle, with for + time.",
       "explainPt": "Future perfect e will have + participio, com for + tempo.",
       "example": "By 2030, I will have lived here for five years.",
       "mistake": "Do not say: She will have work here for ten years."
+    },
+    {
+      "en": "If I knew the answer, I would tell you.",
+      "pt": "Se eu soubesse a resposta, eu te diria.",
+      "words": [
+        "If",
+        "I",
+        "knew",
+        "the",
+        "answer",
+        "I",
+        "would",
+        "tell",
+        "you"
+      ],
+      "pattern": "If + past, would + verb",
+      "explainEn": "Knew is the past of know.",
+      "explainPt": "Knew e o passado de know.",
+      "example": "If I knew the truth, I would tell you.",
+      "mistake": "Do not say: If I know the answer, I would tell you."
+    },
+    {
+      "en": "The letter was sent to the wrong address.",
+      "pt": "A carta foi enviada para o endereco errado.",
+      "words": [
+        "The",
+        "letter",
+        "was",
+        "sent",
+        "to",
+        "the",
+        "wrong",
+        "address"
+      ],
+      "pattern": "was + sent + to",
+      "explainEn": "Sent is the past participle of send.",
+      "explainPt": "Sent e o participio de send.",
+      "example": "The package was sent to the wrong address.",
+      "mistake": "Do not say: The letter was send to the wrong address."
+    },
+    {
+      "en": "She has been learning French since last summer.",
+      "pt": "Ela esta aprendendo frances desde o verao passado.",
+      "words": [
+        "She",
+        "has",
+        "been",
+        "learning",
+        "French",
+        "since",
+        "last",
+        "summer"
+      ],
+      "pattern": "has been + learning + since",
+      "explainEn": "Learning is verb ing after been.",
+      "explainPt": "Learning e verbo ing depois de been.",
+      "example": "He has been learning French since last summer.",
+      "mistake": "Do not say: She has been learn French since last summer."
+    },
+    {
+      "en": "He asked me where I lived at that time.",
+      "pt": "Ele me perguntou onde eu morava naquela epoca.",
+      "words": [
+        "He",
+        "asked",
+        "me",
+        "where",
+        "I",
+        "lived",
+        "at",
+        "that",
+        "time"
+      ],
+      "pattern": "asked + where + past",
+      "explainEn": "Reported questions move the verb back one tense.",
+      "explainPt": "Perguntas indiretas movem o verbo um tempo para tras.",
+      "example": "He asked me where I worked at that time.",
+      "mistake": "Do not say: He asked me where do I live at that time."
+    },
+    {
+      "en": "By next year, she will have saved enough money.",
+      "pt": "No proximo ano, ela ja tera economizado dinheiro suficiente.",
+      "words": [
+        "By",
+        "next",
+        "year",
+        "she",
+        "will",
+        "have",
+        "saved",
+        "enough",
+        "money"
+      ],
+      "pattern": "will + have + saved",
+      "explainEn": "Saved is the past participle of save.",
+      "explainPt": "Saved e o participio de save.",
+      "example": "By next year, he will have saved enough money.",
+      "mistake": "Do not say: By next year, she will have save enough money."
+    },
+    {
+      "en": "Please turn off your phone during the meeting.",
+      "pt": "Por favor, desligue o seu telefone durante a reuniao.",
+      "words": [
+        "Please",
+        "turn",
+        "off",
+        "your",
+        "phone",
+        "during",
+        "the",
+        "meeting"
+      ],
+      "pattern": "turn off + noun + during",
+      "explainEn": "Turn off is a phrasal verb, it means switch off.",
+      "explainPt": "Turn off e um phrasal verb, significa desligar.",
+      "example": "Please turn off your phone during the class.",
+      "mistake": "Do not say: Please turn of your phone during the meeting."
+    },
+    {
+      "en": "I wish I had studied harder at school.",
+      "pt": "Eu gostaria de ter estudado mais na escola.",
+      "words": [
+        "I",
+        "wish",
+        "I",
+        "had",
+        "studied",
+        "harder",
+        "at",
+        "school"
+      ],
+      "pattern": "wish + had + past participle",
+      "explainEn": "Wish + had is for a regret about the past.",
+      "explainPt": "Wish + had e para um arrependimento sobre o passado.",
+      "example": "I wish I had studied harder at home.",
+      "mistake": "Do not say: I wish I have studied harder at school."
+    },
+    {
+      "en": "The new bridge will be opened next month.",
+      "pt": "A nova ponte sera inaugurada no proximo mes.",
+      "words": [
+        "The",
+        "new",
+        "bridge",
+        "will",
+        "be",
+        "opened",
+        "next",
+        "month"
+      ],
+      "pattern": "will + be + opened",
+      "explainEn": "Passive with will is will be + past participle.",
+      "explainPt": "Passiva com will e will be + participio.",
+      "example": "The new road will be opened next month.",
+      "mistake": "Do not say: The new bridge will be open next month."
+    },
+    {
+      "en": "She told me that she was very tired.",
+      "pt": "Ela me disse que estava muito cansada.",
+      "words": [
+        "She",
+        "told",
+        "me",
+        "that",
+        "she",
+        "was",
+        "very",
+        "tired"
+      ],
+      "pattern": "told + that + past",
+      "explainEn": "Tell + that moves the verb back one tense.",
+      "explainPt": "Tell + that move o verbo um tempo para tras.",
+      "example": "He told me that he was very tired.",
+      "mistake": "Do not say: She told me that she is very tired."
+    },
+    {
+      "en": "We should look after our grandparents every week.",
+      "pt": "Nos devemos cuidar dos nossos avos toda semana.",
+      "words": [
+        "We",
+        "should",
+        "look",
+        "after",
+        "our",
+        "grandparents",
+        "every",
+        "week"
+      ],
+      "pattern": "look after + noun",
+      "explainEn": "Look after is a phrasal verb, it means take care of.",
+      "explainPt": "Look after e um phrasal verb, significa cuidar de.",
+      "example": "We should look after our parents every week.",
+      "mistake": "Do not say: We should look our grandparents after every week."
+    },
+    {
+      "en": "If it rains tomorrow, we will stay at home.",
+      "pt": "Se chover amanha, nos ficaremos em casa.",
+      "words": [
+        "If",
+        "it",
+        "rains",
+        "tomorrow",
+        "we",
+        "will",
+        "stay",
+        "at",
+        "home"
+      ],
+      "pattern": "If + present, will + verb",
+      "explainEn": "Rains has s with it.",
+      "explainPt": "Rains tem s com it.",
+      "example": "If it rains tomorrow, they will stay at home.",
+      "mistake": "Do not say: If it will rain tomorrow, we will stay at home."
+    },
+    {
+      "en": "He has been waiting for the bus since noon.",
+      "pt": "Ele esta esperando o onibus desde o meio dia.",
+      "words": [
+        "He",
+        "has",
+        "been",
+        "waiting",
+        "for",
+        "the",
+        "bus",
+        "since",
+        "noon"
+      ],
+      "pattern": "has been + waiting + since",
+      "explainEn": "Waiting is verb ing after been.",
+      "explainPt": "Waiting e verbo ing depois de been.",
+      "example": "She has been waiting for the bus since noon.",
+      "mistake": "Do not say: He has been wait for the bus since noon."
+    },
+    {
+      "en": "The cake was made by my grandmother yesterday.",
+      "pt": "O bolo foi feito pela minha avo ontem.",
+      "words": [
+        "The",
+        "cake",
+        "was",
+        "made",
+        "by",
+        "my",
+        "grandmother",
+        "yesterday"
+      ],
+      "pattern": "was + made + by",
+      "explainEn": "Made is the past participle of make.",
+      "explainPt": "Made e o participio de make.",
+      "example": "The bread was made by my grandmother yesterday.",
+      "mistake": "Do not say: The cake was make by my grandmother yesterday."
+    },
+    {
+      "en": "I would travel more if I had time.",
+      "pt": "Eu viajaria mais se tivesse tempo.",
+      "words": [
+        "I",
+        "would",
+        "travel",
+        "more",
+        "if",
+        "I",
+        "had",
+        "time"
+      ],
+      "pattern": "would + verb + if + past",
+      "explainEn": "Second conditional can start with would.",
+      "explainPt": "Second conditional pode comecar com would.",
+      "example": "I would travel more if I had money.",
+      "mistake": "Do not say: I would travel more if I have time."
+    },
+    {
+      "en": "She asked him if he had seen the film.",
+      "pt": "Ela perguntou a ele se ele tinha visto o filme.",
+      "words": [
+        "She",
+        "asked",
+        "him",
+        "if",
+        "he",
+        "had",
+        "seen",
+        "the",
+        "film"
+      ],
+      "pattern": "asked + if + had + past participle",
+      "explainEn": "Had seen is past perfect after asked.",
+      "explainPt": "Had seen e passado perfeito depois de asked.",
+      "example": "She asked him if he had read the book.",
+      "mistake": "Do not say: She asked him if he has seen the film."
+    },
+    {
+      "en": "By 2040, she will have taught for twenty years.",
+      "pt": "Em 2040, ela tera ensinado por vinte anos.",
+      "words": [
+        "By",
+        "2040",
+        "she",
+        "will",
+        "have",
+        "taught",
+        "for",
+        "twenty",
+        "years"
+      ],
+      "pattern": "will + have + taught + for",
+      "explainEn": "Taught is the past participle of teach.",
+      "explainPt": "Taught e o participio de teach.",
+      "example": "By 2040, he will have taught for twenty years.",
+      "mistake": "Do not say: By 2040, she will have teach for twenty years."
+    },
+    {
+      "en": "We need to turn down the music after midnight.",
+      "pt": "Nos precisamos baixar o volume da musica depois da meia noite.",
+      "words": [
+        "We",
+        "need",
+        "to",
+        "turn",
+        "down",
+        "the",
+        "music",
+        "after",
+        "midnight"
+      ],
+      "pattern": "turn down + noun",
+      "explainEn": "Turn down is a phrasal verb, it means lower the volume.",
+      "explainPt": "Turn down e um phrasal verb, significa baixar o volume.",
+      "example": "We need to turn down the TV after midnight.",
+      "mistake": "Do not say: We need turn down the music after midnight."
+    },
+    {
+      "en": "I wish I could play the piano like my mother.",
+      "pt": "Eu gostaria de tocar piano como minha mae.",
+      "words": [
+        "I",
+        "wish",
+        "I",
+        "could",
+        "play",
+        "the",
+        "piano",
+        "like",
+        "my",
+        "mother"
+      ],
+      "pattern": "wish + could + verb",
+      "explainEn": "Could is for a wish about now.",
+      "explainPt": "Could e para um desejo sobre agora.",
+      "example": "I wish I could play the guitar like my mother.",
+      "mistake": "Do not say: I wish I can play the piano like my mother."
+    },
+    {
+      "en": "The report had been finished before the deadline arrived.",
+      "pt": "O relatorio tinha sido terminado antes do prazo chegar.",
+      "words": [
+        "The",
+        "report",
+        "had",
+        "been",
+        "finished",
+        "before",
+        "the",
+        "deadline",
+        "arrived"
+      ],
+      "pattern": "had been + finished + before",
+      "explainEn": "Had been + past participle is passive past perfect.",
+      "explainPt": "Had been + participio e passiva no passado perfeito.",
+      "example": "The work had been finished before the deadline arrived.",
+      "mistake": "Do not say: The report had been finish before the deadline arrived."
+    },
+    {
+      "en": "He figured out the answer in less than a minute.",
+      "pt": "Ele descobriu a resposta em menos de um minuto.",
+      "words": [
+        "He",
+        "figured",
+        "out",
+        "the",
+        "answer",
+        "in",
+        "less",
+        "than",
+        "a",
+        "minute"
+      ],
+      "pattern": "figured out + noun",
+      "explainEn": "Figured out is the past of figure out.",
+      "explainPt": "Figured out e o passado de figure out.",
+      "example": "She figured out the answer in less than a minute.",
+      "mistake": "Do not say: He figure out the answer in less than a minute."
+    }
+  ]
+};
+
+const TOPIC_ORDER = ["travel", "dentist", "doctor", "cleaning"];
+const TOPIC_LABELS = {"travel": "Travel", "dentist": "Dentist", "doctor": "Doctor Appointment", "cleaning": "House Cleaning"};
+const TOPIC_PACKS = {
+  "travel": [
+    {
+      "en": "I need a taxi, please.",
+      "pt": "Eu preciso de um taxi, por favor.",
+      "words": [
+        "I",
+        "need",
+        "a",
+        "taxi",
+        "please"
+      ],
+      "pattern": "I + need + a + noun",
+      "explainEn": "Need + a noun is a polite request.",
+      "explainPt": "Need + substantivo e um pedido educado.",
+      "example": "I need a taxi now.",
+      "mistake": "Do not say: I need taxi, please."
+    },
+    {
+      "en": "Where is the airport?",
+      "pt": "Onde fica o aeroporto?",
+      "words": [
+        "Where",
+        "is",
+        "the",
+        "airport"
+      ],
+      "pattern": "Where + is + noun",
+      "explainEn": "Where + is asks for a place.",
+      "explainPt": "Where + is pergunta por um lugar.",
+      "example": "Where is the hotel?",
+      "mistake": "Do not say: Where the airport is?"
+    },
+    {
+      "en": "I have a reservation.",
+      "pt": "Eu tenho uma reserva.",
+      "words": [
+        "I",
+        "have",
+        "a",
+        "reservation"
+      ],
+      "pattern": "I + have + a + noun",
+      "explainEn": "Have + a noun shows you own or hold something.",
+      "explainPt": "Have + substantivo mostra que voce tem algo.",
+      "example": "I have a ticket.",
+      "mistake": "Do not say: I have reservation."
+    },
+    {
+      "en": "My flight leaves at noon.",
+      "pt": "Meu voo sai ao meio dia.",
+      "words": [
+        "My",
+        "flight",
+        "leaves",
+        "at",
+        "noon"
+      ],
+      "pattern": "My + flight + leaves + time",
+      "explainEn": "Leaves is present simple for a schedule.",
+      "explainPt": "Leaves e presente simples para horario.",
+      "example": "My bus leaves at noon.",
+      "mistake": "Do not say: My flight leave at noon."
+    },
+    {
+      "en": "Where is the train station?",
+      "pt": "Onde fica a estacao de trem?",
+      "words": [
+        "Where",
+        "is",
+        "the",
+        "train",
+        "station"
+      ],
+      "pattern": "Where + is + noun",
+      "explainEn": "Where + is asks for a place.",
+      "explainPt": "Where + is pergunta por um lugar.",
+      "example": "Where is the bus stop?",
+      "mistake": "Do not say: Where the train station is?"
+    },
+    {
+      "en": "I want a single room.",
+      "pt": "Eu quero um quarto individual.",
+      "words": [
+        "I",
+        "want",
+        "a",
+        "single",
+        "room"
+      ],
+      "pattern": "I + want + a + adjective + noun",
+      "explainEn": "Want + a noun is a wish or request.",
+      "explainPt": "Want + substantivo e um desejo ou pedido.",
+      "example": "I want a double room.",
+      "mistake": "Do not say: I want single room."
+    },
+    {
+      "en": "How much is a ticket?",
+      "pt": "Quanto custa uma passagem?",
+      "words": [
+        "How",
+        "much",
+        "is",
+        "a",
+        "ticket"
+      ],
+      "pattern": "How much + is + noun",
+      "explainEn": "How much + is asks for a price.",
+      "explainPt": "How much + is pergunta o preco.",
+      "example": "How much is a taxi?",
+      "mistake": "Do not say: How much a ticket is?"
+    },
+    {
+      "en": "The bus leaves in ten minutes.",
+      "pt": "O onibus sai em dez minutos.",
+      "words": [
+        "The",
+        "bus",
+        "leaves",
+        "in",
+        "ten",
+        "minutes"
+      ],
+      "pattern": "The + bus + leaves + time",
+      "explainEn": "Leaves is present simple for a schedule.",
+      "explainPt": "Leaves e presente simples para horario.",
+      "example": "The train leaves in ten minutes.",
+      "mistake": "Do not say: The bus leave in ten minutes."
+    },
+    {
+      "en": "I need to check in.",
+      "pt": "Eu preciso fazer check in.",
+      "words": [
+        "I",
+        "need",
+        "to",
+        "check",
+        "in"
+      ],
+      "pattern": "I + need + to + verb",
+      "explainEn": "Need to + verb is a need or duty.",
+      "explainPt": "Need to + verbo e uma necessidade.",
+      "example": "I need to check out.",
+      "mistake": "Do not say: I need check in."
+    },
+    {
+      "en": "Please take me downtown.",
+      "pt": "Por favor, leve me ao centro.",
+      "words": [
+        "Please",
+        "take",
+        "me",
+        "downtown"
+      ],
+      "pattern": "Please + verb + me + place",
+      "explainEn": "Please makes a request polite.",
+      "explainPt": "Please deixa um pedido educado.",
+      "example": "Please take me home.",
+      "mistake": "Do not say: Please take I downtown."
+    },
+    {
+      "en": "Where is my gate?",
+      "pt": "Onde fica o meu portao de embarque?",
+      "words": [
+        "Where",
+        "is",
+        "my",
+        "gate"
+      ],
+      "pattern": "Where + is + my + noun",
+      "explainEn": "Where + is asks for a place.",
+      "explainPt": "Where + is pergunta por um lugar.",
+      "example": "Where is my seat?",
+      "mistake": "Do not say: Where my gate is?"
+    },
+    {
+      "en": "I lost my passport.",
+      "pt": "Eu perdi meu passaporte.",
+      "words": [
+        "I",
+        "lost",
+        "my",
+        "passport"
+      ],
+      "pattern": "I + lost + my + noun",
+      "explainEn": "Lost is the past of lose.",
+      "explainPt": "Lost e o passado de lose.",
+      "example": "I lost my ticket.",
+      "mistake": "Do not say: I lose my passport."
+    },
+    {
+      "en": "Can I have the bill, please?",
+      "pt": "Posso pedir a conta, por favor?",
+      "words": [
+        "Can",
+        "I",
+        "have",
+        "the",
+        "bill",
+        "please"
+      ],
+      "pattern": "Can + I + have + noun",
+      "explainEn": "Can + I asks for permission or a thing.",
+      "explainPt": "Can + I pede permissao ou uma coisa.",
+      "example": "Can I have the menu, please?",
+      "mistake": "Do not say: Can I has the bill, please?"
+    },
+    {
+      "en": "I want to book a room.",
+      "pt": "Eu quero reservar um quarto.",
+      "words": [
+        "I",
+        "want",
+        "to",
+        "book",
+        "a",
+        "room"
+      ],
+      "pattern": "I + want + to + verb",
+      "explainEn": "Want to + verb is a wish or plan.",
+      "explainPt": "Want to + verbo e um desejo ou plano.",
+      "example": "I want to book a taxi.",
+      "mistake": "Do not say: I want book a room."
+    },
+    {
+      "en": "The hotel is near the beach.",
+      "pt": "O hotel fica perto da praia.",
+      "words": [
+        "The",
+        "hotel",
+        "is",
+        "near",
+        "the",
+        "beach"
+      ],
+      "pattern": "The + hotel + is + near + place",
+      "explainEn": "Near + a place shows it is close.",
+      "explainPt": "Near + um lugar mostra que e perto.",
+      "example": "The hotel is near the park.",
+      "mistake": "Do not say: The hotel is near to the beach."
+    },
+    {
+      "en": "What time is breakfast?",
+      "pt": "A que horas e o cafe da manha?",
+      "words": [
+        "What",
+        "time",
+        "is",
+        "breakfast"
+      ],
+      "pattern": "What time + is + noun",
+      "explainEn": "What time + is asks for a time.",
+      "explainPt": "What time + is pergunta a hora.",
+      "example": "What time is lunch?",
+      "mistake": "Do not say: What time breakfast is?"
+    },
+    {
+      "en": "I need a map, please.",
+      "pt": "Eu preciso de um mapa, por favor.",
+      "words": [
+        "I",
+        "need",
+        "a",
+        "map",
+        "please"
+      ],
+      "pattern": "I + need + a + noun",
+      "explainEn": "Need + a noun is a polite request.",
+      "explainPt": "Need + substantivo e um pedido educado.",
+      "example": "I need a key, please.",
+      "mistake": "Do not say: I need map, please."
+    },
+    {
+      "en": "My luggage is very heavy.",
+      "pt": "Minha bagagem e muito pesada.",
+      "words": [
+        "My",
+        "luggage",
+        "is",
+        "very",
+        "heavy"
+      ],
+      "pattern": "My + luggage + is + very + adjective",
+      "explainEn": "Very comes before the adjective.",
+      "explainPt": "Very vem antes do adjetivo.",
+      "example": "My bag is very heavy.",
+      "mistake": "Do not say: My luggage is heavy very."
+    },
+    {
+      "en": "Where can I buy tickets?",
+      "pt": "Onde posso comprar passagens?",
+      "words": [
+        "Where",
+        "can",
+        "I",
+        "buy",
+        "tickets"
+      ],
+      "pattern": "Where + can + I + verb",
+      "explainEn": "Can + I asks what is possible.",
+      "explainPt": "Can + I pergunta o que e possivel.",
+      "example": "Where can I buy food?",
+      "mistake": "Do not say: Where I can buy tickets?"
+    },
+    {
+      "en": "The taxi is too expensive.",
+      "pt": "O taxi e muito caro.",
+      "words": [
+        "The",
+        "taxi",
+        "is",
+        "too",
+        "expensive"
+      ],
+      "pattern": "The + taxi + is + too + adjective",
+      "explainEn": "Too + adjective means more than you want.",
+      "explainPt": "Too + adjetivo significa mais do que voce quer.",
+      "example": "The hotel is too expensive.",
+      "mistake": "Do not say: The taxi is too much expensive."
+    }
+  ],
+  "dentist": [
+    {
+      "en": "My tooth hurts a lot.",
+      "pt": "Meu dente doi muito.",
+      "words": [
+        "My",
+        "tooth",
+        "hurts",
+        "a",
+        "lot"
+      ],
+      "pattern": "My + tooth + hurts",
+      "explainEn": "Hurts is present simple with s for it.",
+      "explainPt": "Hurts e presente simples com s.",
+      "example": "My head hurts a lot.",
+      "mistake": "Do not say: My tooth hurt a lot."
+    },
+    {
+      "en": "I have a toothache today.",
+      "pt": "Eu estou com dor de dente hoje.",
+      "words": [
+        "I",
+        "have",
+        "a",
+        "toothache",
+        "today"
+      ],
+      "pattern": "I + have + a + noun + today",
+      "explainEn": "Have + a noun shows a problem you feel.",
+      "explainPt": "Have + substantivo mostra um problema.",
+      "example": "I have a headache today.",
+      "mistake": "Do not say: I have toothache today."
+    },
+    {
+      "en": "The tooth is very sensitive.",
+      "pt": "O dente e muito sensivel.",
+      "words": [
+        "The",
+        "tooth",
+        "is",
+        "very",
+        "sensitive"
+      ],
+      "pattern": "The + tooth + is + very + adjective",
+      "explainEn": "Very comes before the adjective.",
+      "explainPt": "Very vem antes do adjetivo.",
+      "example": "The tooth is very sore.",
+      "mistake": "Do not say: The tooth is sensitive very."
+    },
+    {
+      "en": "I need an appointment today.",
+      "pt": "Eu preciso de uma consulta hoje.",
+      "words": [
+        "I",
+        "need",
+        "an",
+        "appointment",
+        "today"
+      ],
+      "pattern": "I + need + an + noun + today",
+      "explainEn": "Use an before a vowel sound.",
+      "explainPt": "Use an antes de som de vogal.",
+      "example": "I need an appointment tomorrow.",
+      "mistake": "Do not say: I need a appointment today."
+    },
+    {
+      "en": "Can you clean my teeth?",
+      "pt": "Voce pode limpar meus dentes?",
+      "words": [
+        "Can",
+        "you",
+        "clean",
+        "my",
+        "teeth"
+      ],
+      "pattern": "Can + you + verb + my + noun",
+      "explainEn": "Can + you asks if someone is able.",
+      "explainPt": "Can + you pergunta se alguem pode.",
+      "example": "Can you clean my tooth?",
+      "mistake": "Do not say: Can you cleans my teeth?"
+    },
+    {
+      "en": "I have a broken tooth.",
+      "pt": "Eu tenho um dente quebrado.",
+      "words": [
+        "I",
+        "have",
+        "a",
+        "broken",
+        "tooth"
+      ],
+      "pattern": "I + have + a + adjective + noun",
+      "explainEn": "Broken is the past participle of break.",
+      "explainPt": "Broken e o participio de break.",
+      "example": "I have a broken arm.",
+      "mistake": "Do not say: I have a broke tooth."
+    },
+    {
+      "en": "My gums bleed every day.",
+      "pt": "Minha gengiva sangra todos os dias.",
+      "words": [
+        "My",
+        "gums",
+        "bleed",
+        "every",
+        "day"
+      ],
+      "pattern": "My + gums + bleed + every day",
+      "explainEn": "Bleed has no s with they, and gums is plural.",
+      "explainPt": "Bleed nao tem s no plural.",
+      "example": "My gums hurt every day.",
+      "mistake": "Do not say: My gums bleeds every day."
+    },
+    {
+      "en": "I need a filling, please.",
+      "pt": "Eu preciso de uma obturacao, por favor.",
+      "words": [
+        "I",
+        "need",
+        "a",
+        "filling",
+        "please"
+      ],
+      "pattern": "I + need + a + noun",
+      "explainEn": "Need + a noun is a polite request.",
+      "explainPt": "Need + substantivo e um pedido educado.",
+      "example": "I need a crown, please.",
+      "mistake": "Do not say: I need filling, please."
+    },
+    {
+      "en": "When can I come back?",
+      "pt": "Quando posso voltar?",
+      "words": [
+        "When",
+        "can",
+        "I",
+        "come",
+        "back"
+      ],
+      "pattern": "When + can + I + verb",
+      "explainEn": "When + can asks for a time.",
+      "explainPt": "When + can pergunta a hora.",
+      "example": "When can I come home?",
+      "mistake": "Do not say: When I can come back?"
+    },
+    {
+      "en": "The pain started last night.",
+      "pt": "A dor comecou ontem a noite.",
+      "words": [
+        "The",
+        "pain",
+        "started",
+        "last",
+        "night"
+      ],
+      "pattern": "The + pain + started + last night",
+      "explainEn": "Started is the past of start.",
+      "explainPt": "Started e o passado de start.",
+      "example": "The pain started last week.",
+      "mistake": "Do not say: The pain start last night."
+    },
+    {
+      "en": "I have a cavity in this tooth.",
+      "pt": "Eu tenho uma carie neste dente.",
+      "words": [
+        "I",
+        "have",
+        "a",
+        "cavity",
+        "in",
+        "this",
+        "tooth"
+      ],
+      "pattern": "I + have + a + noun + in + noun",
+      "explainEn": "In + a noun shows where it is.",
+      "explainPt": "In + substantivo mostra onde esta.",
+      "example": "I have a cavity in that tooth.",
+      "mistake": "Do not say: I have a cavity on this tooth."
+    },
+    {
+      "en": "Please check my teeth today.",
+      "pt": "Por favor, examine meus dentes hoje.",
+      "words": [
+        "Please",
+        "check",
+        "my",
+        "teeth",
+        "today"
+      ],
+      "pattern": "Please + verb + my + noun + today",
+      "explainEn": "Please makes a request polite.",
+      "explainPt": "Please deixa um pedido educado.",
+      "example": "Please check my tooth today.",
+      "mistake": "Do not say: Please check my tooths today."
+    },
+    {
+      "en": "I brush my teeth every day.",
+      "pt": "Eu escovo meus dentes todos os dias.",
+      "words": [
+        "I",
+        "brush",
+        "my",
+        "teeth",
+        "every",
+        "day"
+      ],
+      "pattern": "I + brush + my + noun + every day",
+      "explainEn": "Brush has no s with I.",
+      "explainPt": "Brush nao tem s com I.",
+      "example": "I brush my hair every day.",
+      "mistake": "Do not say: I brushes my teeth every day."
+    },
+    {
+      "en": "My tooth hurts when I eat.",
+      "pt": "Meu dente doi quando eu como.",
+      "words": [
+        "My",
+        "tooth",
+        "hurts",
+        "when",
+        "I",
+        "eat"
+      ],
+      "pattern": "My + tooth + hurts + when + I + verb",
+      "explainEn": "When + I + verb shows the time.",
+      "explainPt": "When + I + verbo mostra o tempo.",
+      "example": "My tooth hurts when I drink.",
+      "mistake": "Do not say: My tooth hurt when I eat."
+    },
+    {
+      "en": "I need to cancel my appointment.",
+      "pt": "Eu preciso cancelar minha consulta.",
+      "words": [
+        "I",
+        "need",
+        "to",
+        "cancel",
+        "my",
+        "appointment"
+      ],
+      "pattern": "I + need + to + verb + my + noun",
+      "explainEn": "Need to + verb is a need or duty.",
+      "explainPt": "Need to + verbo e uma necessidade.",
+      "example": "I need to cancel my visit.",
+      "mistake": "Do not say: I need cancel my appointment."
+    },
+    {
+      "en": "Is the treatment very expensive?",
+      "pt": "O tratamento e muito caro?",
+      "words": [
+        "Is",
+        "the",
+        "treatment",
+        "very",
+        "expensive"
+      ],
+      "pattern": "Is + the + noun + very + adjective",
+      "explainEn": "Is + a noun asks a yes or no question.",
+      "explainPt": "Is + substantivo faz uma pergunta sim ou nao.",
+      "example": "Is the visit very expensive?",
+      "mistake": "Do not say: The treatment is very expensive?"
+    },
+    {
+      "en": "I am afraid of the dentist.",
+      "pt": "Eu tenho medo do dentista.",
+      "words": [
+        "I",
+        "am",
+        "afraid",
+        "of",
+        "the",
+        "dentist"
+      ],
+      "pattern": "I + am + afraid + of + noun",
+      "explainEn": "Afraid of + a noun shows fear.",
+      "explainPt": "Afraid of + substantivo mostra medo.",
+      "example": "I am afraid of the dark.",
+      "mistake": "Do not say: I am afraid from the dentist."
+    },
+    {
+      "en": "The dentist is very kind.",
+      "pt": "O dentista e muito gentil.",
+      "words": [
+        "The",
+        "dentist",
+        "is",
+        "very",
+        "kind"
+      ],
+      "pattern": "The + dentist + is + very + adjective",
+      "explainEn": "Very comes before the adjective.",
+      "explainPt": "Very vem antes do adjetivo.",
+      "example": "The doctor is very kind.",
+      "mistake": "Do not say: The dentist is kind very."
+    },
+    {
+      "en": "I need a new toothbrush, please.",
+      "pt": "Eu preciso de uma escova de dentes nova, por favor.",
+      "words": [
+        "I",
+        "need",
+        "a",
+        "new",
+        "toothbrush",
+        "please"
+      ],
+      "pattern": "I + need + a + adjective + noun",
+      "explainEn": "New comes before the noun.",
+      "explainPt": "New vem antes do substantivo.",
+      "example": "I need a new towel, please.",
+      "mistake": "Do not say: I need a toothbrush new, please."
+    },
+    {
+      "en": "My appointment is at ten.",
+      "pt": "Minha consulta e as dez.",
+      "words": [
+        "My",
+        "appointment",
+        "is",
+        "at",
+        "ten"
+      ],
+      "pattern": "My + appointment + is + at + time",
+      "explainEn": "At + a time shows the hour.",
+      "explainPt": "At + hora mostra a hora.",
+      "example": "My class is at ten.",
+      "mistake": "Do not say: My appointment is in ten."
+    }
+  ],
+  "doctor": [
+    {
+      "en": "I have a fever today.",
+      "pt": "Eu estou com febre hoje.",
+      "words": [
+        "I",
+        "have",
+        "a",
+        "fever",
+        "today"
+      ],
+      "pattern": "I + have + a + noun + today",
+      "explainEn": "Have + a noun shows a problem you feel.",
+      "explainPt": "Have + substantivo mostra um problema.",
+      "example": "I have a cold today.",
+      "mistake": "Do not say: I have fever today."
+    },
+    {
+      "en": "My head hurts a lot.",
+      "pt": "Minha cabeca doi muito.",
+      "words": [
+        "My",
+        "head",
+        "hurts",
+        "a",
+        "lot"
+      ],
+      "pattern": "My + head + hurts",
+      "explainEn": "Hurts is present simple with s for it.",
+      "explainPt": "Hurts e presente simples com s.",
+      "example": "My back hurts a lot.",
+      "mistake": "Do not say: My head hurt a lot."
+    },
+    {
+      "en": "I need to see a doctor.",
+      "pt": "Eu preciso ver um medico.",
+      "words": [
+        "I",
+        "need",
+        "to",
+        "see",
+        "a",
+        "doctor"
+      ],
+      "pattern": "I + need + to + verb + a + noun",
+      "explainEn": "Need to + verb is a need or duty.",
+      "explainPt": "Need to + verbo e uma necessidade.",
+      "example": "I need to see a nurse.",
+      "mistake": "Do not say: I need see a doctor."
+    },
+    {
+      "en": "I have a cough and a cold.",
+      "pt": "Eu estou com tosse e resfriado.",
+      "words": [
+        "I",
+        "have",
+        "a",
+        "cough",
+        "and",
+        "a",
+        "cold"
+      ],
+      "pattern": "I + have + a + noun + and + noun",
+      "explainEn": "And joins two nouns.",
+      "explainPt": "And junta dois substantivos.",
+      "example": "I have a cough and a fever.",
+      "mistake": "Do not say: I have cough and cold."
+    },
+    {
+      "en": "My throat is very sore.",
+      "pt": "Minha garganta esta muito dolorida.",
+      "words": [
+        "My",
+        "throat",
+        "is",
+        "very",
+        "sore"
+      ],
+      "pattern": "My + throat + is + very + adjective",
+      "explainEn": "Very comes before the adjective.",
+      "explainPt": "Very vem antes do adjetivo.",
+      "example": "My throat is very dry.",
+      "mistake": "Do not say: My throat is sore very."
+    },
+    {
+      "en": "I feel dizzy and tired.",
+      "pt": "Eu me sinto tonto e cansado.",
+      "words": [
+        "I",
+        "feel",
+        "dizzy",
+        "and",
+        "tired"
+      ],
+      "pattern": "I + feel + adjective + and + adjective",
+      "explainEn": "Feel + adjective shows how you feel.",
+      "explainPt": "Feel + adjetivo mostra como voce se sente.",
+      "example": "I feel sick and tired.",
+      "mistake": "Do not say: I feel dizzy and tire."
+    },
+    {
+      "en": "I need a prescription, please.",
+      "pt": "Eu preciso de uma receita, por favor.",
+      "words": [
+        "I",
+        "need",
+        "a",
+        "prescription",
+        "please"
+      ],
+      "pattern": "I + need + a + noun",
+      "explainEn": "Need + a noun is a polite request.",
+      "explainPt": "Need + substantivo e um pedido educado.",
+      "example": "I need a referral, please.",
+      "mistake": "Do not say: I need prescription, please."
+    },
+    {
+      "en": "When is my next appointment?",
+      "pt": "Quando e minha proxima consulta?",
+      "words": [
+        "When",
+        "is",
+        "my",
+        "next",
+        "appointment"
+      ],
+      "pattern": "When + is + my + adjective + noun",
+      "explainEn": "When + is asks for a time.",
+      "explainPt": "When + is pergunta a hora.",
+      "example": "When is my next visit?",
+      "mistake": "Do not say: When my next appointment is?"
+    },
+    {
+      "en": "I have pain in my back.",
+      "pt": "Eu tenho dor nas costas.",
+      "words": [
+        "I",
+        "have",
+        "pain",
+        "in",
+        "my",
+        "back"
+      ],
+      "pattern": "I + have + pain + in + my + noun",
+      "explainEn": "In + a noun shows where it is.",
+      "explainPt": "In + substantivo mostra onde esta.",
+      "example": "I have pain in my leg.",
+      "mistake": "Do not say: I have pain on my back."
+    },
+    {
+      "en": "My stomach hurts after lunch.",
+      "pt": "Meu estomago doi depois do almoco.",
+      "words": [
+        "My",
+        "stomach",
+        "hurts",
+        "after",
+        "lunch"
+      ],
+      "pattern": "My + stomach + hurts + after + noun",
+      "explainEn": "After + a noun shows a later time.",
+      "explainPt": "After + substantivo mostra um tempo depois.",
+      "example": "My head hurts after lunch.",
+      "mistake": "Do not say: My stomach hurt after lunch."
+    },
+    {
+      "en": "I need a blood test today.",
+      "pt": "Eu preciso de um exame de sangue hoje.",
+      "words": [
+        "I",
+        "need",
+        "a",
+        "blood",
+        "test",
+        "today"
+      ],
+      "pattern": "I + need + a + adjective + noun + today",
+      "explainEn": "Blood comes before the noun.",
+      "explainPt": "Blood vem antes do substantivo.",
+      "example": "I need a blood test tomorrow.",
+      "mistake": "Do not say: I need a test blood today."
+    },
+    {
+      "en": "The doctor is very busy today.",
+      "pt": "O medico esta muito ocupado hoje.",
+      "words": [
+        "The",
+        "doctor",
+        "is",
+        "very",
+        "busy",
+        "today"
+      ],
+      "pattern": "The + doctor + is + very + adjective + today",
+      "explainEn": "Very comes before the adjective.",
+      "explainPt": "Very vem antes do adjetivo.",
+      "example": "The nurse is very busy today.",
+      "mistake": "Do not say: The doctor is busy very today."
+    },
+    {
+      "en": "I have an allergy to penicillin.",
+      "pt": "Eu tenho alergia a penicilina.",
+      "words": [
+        "I",
+        "have",
+        "an",
+        "allergy",
+        "to",
+        "penicillin"
+      ],
+      "pattern": "I + have + an + noun + to + noun",
+      "explainEn": "Use an before a vowel sound.",
+      "explainPt": "Use an antes de som de vogal.",
+      "example": "I have an allergy to milk.",
+      "mistake": "Do not say: I have a allergy to penicillin."
+    },
+    {
+      "en": "Please take my temperature today.",
+      "pt": "Por favor, tire minha temperatura hoje.",
+      "words": [
+        "Please",
+        "take",
+        "my",
+        "temperature",
+        "today"
+      ],
+      "pattern": "Please + verb + my + noun + today",
+      "explainEn": "Please makes a request polite.",
+      "explainPt": "Please deixa um pedido educado.",
+      "example": "Please take my blood pressure today.",
+      "mistake": "Do not say: Please take me temperature today."
+    },
+    {
+      "en": "I need medicine for my headache.",
+      "pt": "Eu preciso de remedio para minha dor de cabeca.",
+      "words": [
+        "I",
+        "need",
+        "medicine",
+        "for",
+        "my",
+        "headache"
+      ],
+      "pattern": "I + need + noun + for + my + noun",
+      "explainEn": "For + a noun shows the reason.",
+      "explainPt": "For + substantivo mostra o motivo.",
+      "example": "I need medicine for my cold.",
+      "mistake": "Do not say: I need medicine to my headache."
+    },
+    {
+      "en": "My blood pressure is very high.",
+      "pt": "Minha pressao esta muito alta.",
+      "words": [
+        "My",
+        "blood",
+        "pressure",
+        "is",
+        "very",
+        "high"
+      ],
+      "pattern": "My + blood + pressure + is + very + adjective",
+      "explainEn": "Very comes before the adjective.",
+      "explainPt": "Very vem antes do adjetivo.",
+      "example": "My blood pressure is very low.",
+      "mistake": "Do not say: My blood pressure is high very."
+    },
+    {
+      "en": "I have a rash on my arm.",
+      "pt": "Eu tenho uma irritacao no braco.",
+      "words": [
+        "I",
+        "have",
+        "a",
+        "rash",
+        "on",
+        "my",
+        "arm"
+      ],
+      "pattern": "I + have + a + noun + on + my + noun",
+      "explainEn": "On + a noun shows where it is.",
+      "explainPt": "On + substantivo mostra onde esta.",
+      "example": "I have a rash on my leg.",
+      "mistake": "Do not say: I have a rash in my arm."
+    },
+    {
+      "en": "The nurse will help you now.",
+      "pt": "A enfermeira vai ajudar voce agora.",
+      "words": [
+        "The",
+        "nurse",
+        "will",
+        "help",
+        "you",
+        "now"
+      ],
+      "pattern": "The + nurse + will + help + you + now",
+      "explainEn": "Will + verb is future.",
+      "explainPt": "Will + verbo e futuro.",
+      "example": "The doctor will help you now.",
+      "mistake": "Do not say: The nurse will helps you now."
+    },
+    {
+      "en": "I need to rest at home.",
+      "pt": "Eu preciso descansar em casa.",
+      "words": [
+        "I",
+        "need",
+        "to",
+        "rest",
+        "at",
+        "home"
+      ],
+      "pattern": "I + need + to + verb + at + home",
+      "explainEn": "Need to + verb is a need or duty.",
+      "explainPt": "Need to + verbo e uma necessidade.",
+      "example": "I need to rest in bed.",
+      "mistake": "Do not say: I need rest at home."
+    },
+    {
+      "en": "My appointment is tomorrow morning.",
+      "pt": "Minha consulta e amanha de manha.",
+      "words": [
+        "My",
+        "appointment",
+        "is",
+        "tomorrow",
+        "morning"
+      ],
+      "pattern": "My + appointment + is + tomorrow + morning",
+      "explainEn": "Tomorrow morning is a time phrase.",
+      "explainPt": "Tomorrow morning e uma expressao de tempo.",
+      "example": "My visit is tomorrow morning.",
+      "mistake": "Do not say: My appointment is in tomorrow morning."
+    }
+  ],
+  "cleaning": [
+    {
+      "en": "Please clean the kitchen today.",
+      "pt": "Por favor, limpe a cozinha hoje.",
+      "words": [
+        "Please",
+        "clean",
+        "the",
+        "kitchen",
+        "today"
+      ],
+      "pattern": "Please + verb + the + noun + today",
+      "explainEn": "Please makes a request polite.",
+      "explainPt": "Please deixa um pedido educado.",
+      "example": "Please clean the bathroom today.",
+      "mistake": "Do not say: Please clean kitchen today."
+    },
+    {
+      "en": "I need to wash the dishes.",
+      "pt": "Eu preciso lavar a louca.",
+      "words": [
+        "I",
+        "need",
+        "to",
+        "wash",
+        "the",
+        "dishes"
+      ],
+      "pattern": "I + need + to + verb + the + noun",
+      "explainEn": "Need to + verb is a need or duty.",
+      "explainPt": "Need to + verbo e uma necessidade.",
+      "example": "I need to wash the clothes.",
+      "mistake": "Do not say: I need wash the dishes."
+    },
+    {
+      "en": "The floor is very dirty.",
+      "pt": "O chao esta muito sujo.",
+      "words": [
+        "The",
+        "floor",
+        "is",
+        "very",
+        "dirty"
+      ],
+      "pattern": "The + floor + is + very + adjective",
+      "explainEn": "Very comes before the adjective.",
+      "explainPt": "Very vem antes do adjetivo.",
+      "example": "The table is very dirty.",
+      "mistake": "Do not say: The floor is dirty very."
+    },
+    {
+      "en": "Please mop the floor today.",
+      "pt": "Por favor, passe o pano no chao hoje.",
+      "words": [
+        "Please",
+        "mop",
+        "the",
+        "floor",
+        "today"
+      ],
+      "pattern": "Please + verb + the + noun + today",
+      "explainEn": "Please makes a request polite.",
+      "explainPt": "Please deixa um pedido educado.",
+      "example": "Please mop the kitchen today.",
+      "mistake": "Do not say: Please mop floor today."
+    },
+    {
+      "en": "I need to dust the shelves.",
+      "pt": "Eu preciso tirar o po das prateleiras.",
+      "words": [
+        "I",
+        "need",
+        "to",
+        "dust",
+        "the",
+        "shelves"
+      ],
+      "pattern": "I + need + to + verb + the + noun",
+      "explainEn": "Need to + verb is a need or duty.",
+      "explainPt": "Need to + verbo e uma necessidade.",
+      "example": "I need to dust the table.",
+      "mistake": "Do not say: I need dust the shelves."
+    },
+    {
+      "en": "The bathroom needs cleaning today.",
+      "pt": "O banheiro precisa de limpeza hoje.",
+      "words": [
+        "The",
+        "bathroom",
+        "needs",
+        "cleaning",
+        "today"
+      ],
+      "pattern": "The + bathroom + needs + noun + today",
+      "explainEn": "Needs + a noun shows a need.",
+      "explainPt": "Needs + substantivo mostra uma necessidade.",
+      "example": "The kitchen needs cleaning today.",
+      "mistake": "Do not say: The bathroom need cleaning today."
+    },
+    {
+      "en": "Please take out the trash.",
+      "pt": "Por favor, tire o lixo.",
+      "words": [
+        "Please",
+        "take",
+        "out",
+        "the",
+        "trash"
+      ],
+      "pattern": "Please + verb + out + the + noun",
+      "explainEn": "Take out is a phrasal verb, it means remove.",
+      "explainPt": "Take out e um phrasal verb, significa tirar.",
+      "example": "Please take out the recycling.",
+      "mistake": "Do not say: Please take out trash."
+    },
+    {
+      "en": "I will vacuum the living room.",
+      "pt": "Eu vou aspirar a sala de estar.",
+      "words": [
+        "I",
+        "will",
+        "vacuum",
+        "the",
+        "living",
+        "room"
+      ],
+      "pattern": "I + will + verb + the + noun",
+      "explainEn": "Will + verb is future.",
+      "explainPt": "Will + verbo e futuro.",
+      "example": "I will vacuum the bedroom.",
+      "mistake": "Do not say: I will vacuums the living room."
+    },
+    {
+      "en": "The windows are very dirty.",
+      "pt": "As janelas estao muito sujas.",
+      "words": [
+        "The",
+        "windows",
+        "are",
+        "very",
+        "dirty"
+      ],
+      "pattern": "The + windows + are + very + adjective",
+      "explainEn": "Are goes with a plural noun.",
+      "explainPt": "Are vai com substantivo no plural.",
+      "example": "The doors are very dirty.",
+      "mistake": "Do not say: The windows is very dirty."
+    },
+    {
+      "en": "Please wipe the table now.",
+      "pt": "Por favor, limpe a mesa agora.",
+      "words": [
+        "Please",
+        "wipe",
+        "the",
+        "table",
+        "now"
+      ],
+      "pattern": "Please + verb + the + noun + now",
+      "explainEn": "Please makes a request polite.",
+      "explainPt": "Please deixa um pedido educado.",
+      "example": "Please wipe the counter now.",
+      "mistake": "Do not say: Please wipe table now."
+    },
+    {
+      "en": "I need clean towels, please.",
+      "pt": "Eu preciso de toalhas limpas, por favor.",
+      "words": [
+        "I",
+        "need",
+        "clean",
+        "towels",
+        "please"
+      ],
+      "pattern": "I + need + adjective + noun",
+      "explainEn": "Clean comes before the noun.",
+      "explainPt": "Clean vem antes do substantivo.",
+      "example": "I need clean sheets, please.",
+      "mistake": "Do not say: I need towels clean, please."
+    },
+    {
+      "en": "The sink is full of dishes.",
+      "pt": "A pia esta cheia de louca.",
+      "words": [
+        "The",
+        "sink",
+        "is",
+        "full",
+        "of",
+        "dishes"
+      ],
+      "pattern": "The + sink + is + full + of + noun",
+      "explainEn": "Full of + a noun shows it is complete.",
+      "explainPt": "Full of + substantivo mostra que esta cheio.",
+      "example": "The sink is full of water.",
+      "mistake": "Do not say: The sink is full with dishes."
+    },
+    {
+      "en": "Please wash the windows today.",
+      "pt": "Por favor, lave as janelas hoje.",
+      "words": [
+        "Please",
+        "wash",
+        "the",
+        "windows",
+        "today"
+      ],
+      "pattern": "Please + verb + the + noun + today",
+      "explainEn": "Please makes a request polite.",
+      "explainPt": "Please deixa um pedido educado.",
+      "example": "Please wash the dishes today.",
+      "mistake": "Do not say: Please wash windows today."
+    },
+    {
+      "en": "I need to clean the fridge.",
+      "pt": "Eu preciso limpar a geladeira.",
+      "words": [
+        "I",
+        "need",
+        "to",
+        "clean",
+        "the",
+        "fridge"
+      ],
+      "pattern": "I + need + to + verb + the + noun",
+      "explainEn": "Need to + verb is a need or duty.",
+      "explainPt": "Need to + verbo e uma necessidade.",
+      "example": "I need to clean the oven.",
+      "mistake": "Do not say: I need clean the fridge."
+    },
+    {
+      "en": "The bed needs fresh sheets.",
+      "pt": "A cama precisa de lencois limpos.",
+      "words": [
+        "The",
+        "bed",
+        "needs",
+        "fresh",
+        "sheets"
+      ],
+      "pattern": "The + bed + needs + adjective + noun",
+      "explainEn": "Needs + a noun shows a need.",
+      "explainPt": "Needs + substantivo mostra uma necessidade.",
+      "example": "The bed needs clean sheets.",
+      "mistake": "Do not say: The bed need fresh sheets."
+    },
+    {
+      "en": "Please sweep the floor now.",
+      "pt": "Por favor, varra o chao agora.",
+      "words": [
+        "Please",
+        "sweep",
+        "the",
+        "floor",
+        "now"
+      ],
+      "pattern": "Please + verb + the + noun + now",
+      "explainEn": "Please makes a request polite.",
+      "explainPt": "Please deixa um pedido educado.",
+      "example": "Please sweep the kitchen now.",
+      "mistake": "Do not say: Please sweep floor now."
+    },
+    {
+      "en": "I will clean the toilet today.",
+      "pt": "Eu vou limpar o vaso sanitario hoje.",
+      "words": [
+        "I",
+        "will",
+        "clean",
+        "the",
+        "toilet",
+        "today"
+      ],
+      "pattern": "I + will + verb + the + noun + today",
+      "explainEn": "Will + verb is future.",
+      "explainPt": "Will + verbo e futuro.",
+      "example": "I will clean the sink today.",
+      "mistake": "Do not say: I will cleans the toilet today."
+    },
+    {
+      "en": "The house smells very fresh.",
+      "pt": "A casa esta com um cheiro muito fresco.",
+      "words": [
+        "The",
+        "house",
+        "smells",
+        "very",
+        "fresh"
+      ],
+      "pattern": "The + house + smells + very + adjective",
+      "explainEn": "Smells + adjective shows how it smells.",
+      "explainPt": "Smells + adjetivo mostra como cheira.",
+      "example": "The house smells very clean.",
+      "mistake": "Do not say: The house smell very fresh."
+    },
+    {
+      "en": "Please put the clothes away.",
+      "pt": "Por favor, guarde as roupas.",
+      "words": [
+        "Please",
+        "put",
+        "the",
+        "clothes",
+        "away"
+      ],
+      "pattern": "Please + verb + the + noun + away",
+      "explainEn": "Put away is a phrasal verb, it means store.",
+      "explainPt": "Put away e um phrasal verb, significa guardar.",
+      "example": "Please put the toys away.",
+      "mistake": "Do not say: Please put away the clothes."
+    },
+    {
+      "en": "I need a clean sponge, please.",
+      "pt": "Eu preciso de uma esponja limpa, por favor.",
+      "words": [
+        "I",
+        "need",
+        "a",
+        "clean",
+        "sponge",
+        "please"
+      ],
+      "pattern": "I + need + a + adjective + noun",
+      "explainEn": "Clean comes before the noun.",
+      "explainPt": "Clean vem antes do substantivo.",
+      "example": "I need a clean cloth, please.",
+      "mistake": "Do not say: I need a sponge clean, please."
     }
   ]
 };
 
 const SENTENCES = SENTENCES_BY_LEVEL.beginner;
+
 
 function shuffle(arr, rng) {
   const a = arr.slice();
@@ -1675,9 +4468,19 @@ function daysBetween(dateA, dateB) {
   return Math.round((tb - ta) / 86400000);
 }
 
-function createDefaultLevelSave() {
+function lessonSentencesFor(lvl, lesson) {
+  const all = SENTENCES_BY_LEVEL[lvl] || SENTENCES_BY_LEVEL.beginner;
+  return all.slice(lesson * LESSON_SIZE, lesson * LESSON_SIZE + LESSON_SIZE);
+}
+
+function topicSentencesFor(pack) {
+  return TOPIC_PACKS[pack] || TOPIC_PACKS.travel;
+}
+
+function createDefaultLessonSave() {
   return {
     sentenceIndex: 0,
+    order: [],
     completed: [],
     missed: [],
     score: 0,
@@ -1689,6 +4492,8 @@ function createDefaultLevelSave() {
     won: false,
     over: false,
     everCompleted: false,
+    graduated: false,
+    lessonComplete: false,
     slots: [],
     tray: [],
     awardedCounts: {},
@@ -1697,10 +4502,36 @@ function createDefaultLevelSave() {
   };
 }
 
+function createDefaultLevelSave() {
+  return createDefaultLessonSave();
+}
+
+function createDefaultTopicSave() {
+  return createDefaultLessonSave();
+}
+
 function createDefaultSave() {
+  const levels = {};
+  for (const lvl of LEVEL_ORDER) {
+    levels[lvl] = {
+      score: 0,
+      best: 0,
+      graduated: false,
+      unlocked: lvl === 'beginner',
+      lastLesson: 0,
+      lessons: [createDefaultLessonSave(), createDefaultLessonSave()]
+    };
+  }
+  const topics = {};
+  for (const pack of TOPIC_ORDER) {
+    topics[pack] = createDefaultTopicSave();
+  }
   return {
-    version: 2,
+    version: 3,
+    mode: 'lesson',
     level: 'beginner',
+    lesson: 0,
+    topic: null,
     coins: 100,
     badges: [],
     dailyStreak: 0,
@@ -1709,12 +4540,33 @@ function createDefaultSave() {
     dailyGoalCount: 0,
     dailyGoalDate: null,
     lastHeartRefillDate: null,
-    levels: {
-      beginner: createDefaultLevelSave(),
-      intermediate: createDefaultLevelSave(),
-      advanced: createDefaultLevelSave()
-    }
+    levels: levels,
+    topics: topics
   };
+}
+
+function lessonGraduated(save, lvl, lesson) {
+  const l = save.levels[lvl];
+  if (!l || !l.lessons || !l.lessons[lesson]) return false;
+  return !!l.lessons[lesson].graduated;
+}
+
+function levelGraduated(save, lvl) {
+  return lessonGraduated(save, lvl, 0) && lessonGraduated(save, lvl, 1);
+}
+
+function isLessonUnlocked(save, lvl, lesson) {
+  if (lvl === 'beginner' && lesson === 0) return true;
+  if (lesson === 1) return lessonGraduated(save, lvl, 0);
+  const l = save.levels[lvl];
+  if (l && l.unlocked) return true;
+  const prev = LEVEL_ORDER[LEVEL_ORDER.indexOf(lvl) - 1];
+  if (!prev) return false;
+  return levelGraduated(save, prev);
+}
+
+function isLevelUnlocked(save, lvl) {
+  return isLessonUnlocked(save, lvl, 0);
 }
 
 function syncDailyState(save, todayStr) {
@@ -1728,9 +4580,19 @@ function syncDailyState(save, todayStr) {
   }
   if (save.lastHeartRefillDate !== todayStr) {
     for (const lvl of LEVEL_ORDER) {
-      if (save.levels[lvl]) {
-        save.levels[lvl].hearts = 3;
-        if (!save.levels[lvl].won) save.levels[lvl].over = false;
+      const l = save.levels[lvl];
+      if (l && l.lessons) {
+        for (const ls of l.lessons) {
+          ls.hearts = 3;
+          if (!ls.won) ls.over = false;
+        }
+      }
+    }
+    for (const pack of TOPIC_ORDER) {
+      const t = save.topics && save.topics[pack];
+      if (t) {
+        t.hearts = 3;
+        if (!t.won) t.over = false;
       }
     }
     save.lastHeartRefillDate = todayStr;
@@ -1753,35 +4615,161 @@ function recordDailyProgress(save, todayStr) {
 
 function evaluateBadges(save, activeLevelKey) {
   const badges = new Set(save.badges || []);
-  const activeLvl = save.levels[activeLevelKey];
-  if (activeLvl && activeLvl.won && activeLvl.wrongCountThisRun === 0) {
-    badges.add('Perfect Lesson');
+  if (activeLevelKey) {
+    const l = save.levels[activeLevelKey];
+    if (l && l.lessons) {
+      const active = l.lessons[save.lesson || 0];
+      if (active && active.won && active.wrongCountThisRun === 0) {
+        badges.add('Perfect Lesson');
+      }
+    }
   }
   if ((save.dailyStreak || 0) >= 3) {
     badges.add('On Fire 3 Days');
   }
-  const allDone = LEVEL_ORDER.every(k => {
-    const l = save.levels[k];
-    return l && (l.everCompleted || (l.completed && l.completed.length >= SENTENCES_BY_LEVEL[k].length));
-  });
-  if (allDone) {
+  if (LEVEL_ORDER.every(k => levelGraduated(save, k))) {
     badges.add('Sentence Master');
+  }
+  for (const pack of TOPIC_ORDER) {
+    const t = save.topics && save.topics[pack];
+    if (t && t.graduated) {
+      badges.add(TOPIC_BADGE_NAMES[pack]);
+    }
   }
   save.badges = BADGE_NAMES.filter(b => badges.has(b));
 }
 
 function continuePromptText(save) {
+  if (save.mode === 'topic' && save.topic) {
+    const t = (save.topics && save.topics[save.topic]) || createDefaultTopicSave();
+    const idx = Math.min(Math.max(0, t.sentenceIndex || 0), LESSON_SIZE - 1);
+    return 'Welcome back. Continue ' + TOPIC_LABELS[save.topic] + ', Sentence ' + (idx + 1) + ' of ' + LESSON_SIZE;
+  }
   const lvl = LEVEL_ORDER.includes(save.level) ? save.level : 'beginner';
-  const lvlSave = save.levels[lvl] || createDefaultLevelSave();
-  const sentences = SENTENCES_BY_LEVEL[lvl];
-  const idx = Math.min(Math.max(0, lvlSave.sentenceIndex || 0), sentences.length - 1);
-  return 'Welcome back. Continue ' + LEVEL_LABELS[lvl] + ', Sentence ' + (idx + 1) + ' of ' + sentences.length;
+  const lesson = save.lesson === 1 ? 1 : 0;
+  const l = save.levels[lvl];
+  const ls = (l && l.lessons && l.lessons[lesson]) || createDefaultLessonSave();
+  const idx = Math.min(Math.max(0, ls.sentenceIndex || 0), LESSON_SIZE - 1);
+  return 'Welcome back. Continue ' + LEVEL_LABELS[lvl] + ' Lesson ' + (lesson + 1) + ', Sentence ' + (idx + 1) + ' of ' + LESSON_SIZE;
 }
+
+function normalizeLessonSave(src) {
+  const dst = createDefaultLessonSave();
+  if (!src || typeof src !== 'object') return dst;
+  dst.sentenceIndex = Math.min(LESSON_SIZE - 1, Math.max(0, Number(src.sentenceIndex) || 0));
+  dst.order = Array.isArray(src.order) ? src.order.filter(n => Number.isInteger(n) && n >= 0 && n < LESSON_SIZE) : [];
+  dst.completed = Array.isArray(src.completed) ? Array.from(new Set(src.completed.filter(n => Number.isInteger(n) && n >= 0 && n < LESSON_SIZE))).sort((a, b) => a - b) : [];
+  dst.missed = Array.isArray(src.missed) ? Array.from(new Set(src.missed.filter(n => Number.isInteger(n) && n >= 0 && n < LESSON_SIZE))).sort((a, b) => a - b) : [];
+  dst.score = Math.max(0, Number(src.score) || 0);
+  dst.best = Math.max(0, Number(src.best) || 0);
+  dst.hearts = src.hearts === undefined ? 3 : Math.max(0, Math.min(3, Number(src.hearts)));
+  dst.hintsLeft = src.hintsLeft === undefined ? 3 : Math.max(0, Math.min(3, Number(src.hintsLeft)));
+  dst.streak = Math.max(0, Number(src.streak) || 0);
+  dst.wrongCountThisRun = Math.max(0, Number(src.wrongCountThisRun) || 0);
+  dst.won = !!src.won;
+  dst.over = !!src.over;
+  dst.everCompleted = !!src.everCompleted;
+  dst.graduated = !!src.graduated;
+  dst.lessonComplete = !!src.lessonComplete;
+  dst.slots = Array.isArray(src.slots) ? src.slots.slice() : [];
+  dst.tray = Array.isArray(src.tray) ? src.tray.slice() : [];
+  dst.awardedCounts = (src.awardedCounts && typeof src.awardedCounts === 'object') ? Object.assign({}, src.awardedCounts) : {};
+  dst.wrongTries = Math.max(0, Number(src.wrongTries) || 0);
+  dst.answerRevealed = !!src.answerRevealed;
+  return dst;
+}
+
+function normalizeSave(raw) {
+  const base = createDefaultSave();
+  if (!raw || typeof raw !== 'object') return base;
+  if (raw.mode === 'topic') base.mode = 'topic';
+  if (LEVEL_ORDER.includes(raw.level)) base.level = raw.level;
+  if (raw.lesson === 1) base.lesson = 1;
+  if (TOPIC_ORDER.includes(raw.topic)) base.topic = raw.topic;
+  if (typeof raw.coins === 'number' && !isNaN(raw.coins)) base.coins = Math.max(0, raw.coins);
+  if (Array.isArray(raw.badges)) base.badges = raw.badges.filter(b => BADGE_NAMES.includes(b));
+  if (typeof raw.dailyStreak === 'number' && !isNaN(raw.dailyStreak)) base.dailyStreak = Math.max(0, raw.dailyStreak);
+  if (typeof raw.lastPlayedDate === 'string') base.lastPlayedDate = raw.lastPlayedDate;
+  if (typeof raw.xpToday === 'number' && !isNaN(raw.xpToday)) base.xpToday = Math.max(0, raw.xpToday);
+  if (typeof raw.dailyGoalCount === 'number' && !isNaN(raw.dailyGoalCount)) base.dailyGoalCount = Math.max(0, raw.dailyGoalCount);
+  if (typeof raw.dailyGoalDate === 'string') base.dailyGoalDate = raw.dailyGoalDate;
+  if (typeof raw.lastHeartRefillDate === 'string') base.lastHeartRefillDate = raw.lastHeartRefillDate;
+  for (const lvl of LEVEL_ORDER) {
+    const src = raw.levels && raw.levels[lvl];
+    if (src && Array.isArray(src.lessons)) {
+      base.levels[lvl].lessons = [normalizeLessonSave(src.lessons[0]), normalizeLessonSave(src.lessons[1])];
+      base.levels[lvl].score = Math.max(0, Number(src.score) || 0);
+      base.levels[lvl].best = Math.max(0, Number(src.best) || 0);
+      base.levels[lvl].unlocked = !!src.unlocked || lvl === 'beginner';
+      base.levels[lvl].lastLesson = src.lastLesson === 1 ? 1 : 0;
+      base.levels[lvl].graduated = levelGraduated(base, lvl);
+    }
+  }
+  for (const pack of TOPIC_ORDER) {
+    const src = raw.topics && raw.topics[pack];
+    if (src) base.topics[pack] = normalizeLessonSave(src);
+  }
+  return base;
+}
+
+function migrateV2Save(v2) {
+  const base = createDefaultSave();
+  if (!v2 || typeof v2 !== 'object') return base;
+  if (typeof v2.coins === 'number' && !isNaN(v2.coins)) base.coins = Math.max(0, v2.coins);
+  if (Array.isArray(v2.badges)) base.badges = v2.badges.filter(b => BADGE_NAMES.includes(b));
+  if (typeof v2.dailyStreak === 'number' && !isNaN(v2.dailyStreak)) base.dailyStreak = Math.max(0, v2.dailyStreak);
+  if (typeof v2.lastPlayedDate === 'string') base.lastPlayedDate = v2.lastPlayedDate;
+  if (typeof v2.xpToday === 'number' && !isNaN(v2.xpToday)) base.xpToday = Math.max(0, v2.xpToday);
+  if (typeof v2.dailyGoalCount === 'number' && !isNaN(v2.dailyGoalCount)) base.dailyGoalCount = Math.max(0, v2.dailyGoalCount);
+  if (typeof v2.dailyGoalDate === 'string') base.dailyGoalDate = v2.dailyGoalDate;
+  if (typeof v2.lastHeartRefillDate === 'string') base.lastHeartRefillDate = v2.lastHeartRefillDate;
+  if (LEVEL_ORDER.includes(v2.level)) base.level = v2.level;
+  for (const lvl of LEVEL_ORDER) {
+    const src = v2.levels && v2.levels[lvl];
+    if (!src || typeof src !== 'object') continue;
+    const ls = createDefaultLessonSave();
+    ls.sentenceIndex = Math.min(LESSON_SIZE - 1, Math.max(0, Number(src.sentenceIndex) || 0));
+    ls.order = [];
+    for (let i = 0; i < LESSON_SIZE; i++) ls.order.push(i);
+    ls.completed = Array.isArray(src.completed) ? Array.from(new Set(src.completed.filter(n => Number.isInteger(n) && n >= 0 && n < LESSON_SIZE))).sort((a, b) => a - b) : [];
+    ls.missed = Array.isArray(src.missed) ? Array.from(new Set(src.missed.filter(n => Number.isInteger(n) && n >= 0 && n < LESSON_SIZE))).sort((a, b) => a - b) : [];
+    ls.score = Math.max(0, Number(src.score) || 0);
+    ls.best = Math.max(0, Number(src.best) || 0);
+    ls.hearts = src.hearts === undefined ? 3 : Math.max(0, Math.min(3, Number(src.hearts)));
+    ls.hintsLeft = src.hintsLeft === undefined ? 3 : Math.max(0, Math.min(3, Number(src.hintsLeft)));
+    ls.streak = Math.max(0, Number(src.streak) || 0);
+    ls.wrongCountThisRun = Math.max(0, Number(src.wrongCountThisRun) || 0);
+    ls.won = !!src.won;
+    ls.over = !!src.over;
+    ls.everCompleted = !!src.everCompleted;
+    ls.slots = Array.isArray(src.slots) ? src.slots.slice() : [];
+    ls.tray = Array.isArray(src.tray) ? src.tray.slice() : [];
+    ls.awardedCounts = (src.awardedCounts && typeof src.awardedCounts === 'object') ? Object.assign({}, src.awardedCounts) : {};
+    ls.wrongTries = Math.max(0, Number(src.wrongTries) || 0);
+    ls.answerRevealed = !!src.answerRevealed;
+    ls.lessonComplete = ls.completed.length >= LESSON_SIZE;
+    ls.graduated = ls.lessonComplete;
+    if (ls.graduated) {
+      ls.won = true;
+      ls.everCompleted = true;
+    }
+    const everPlayed = ls.completed.length > 0 || ls.score > 0 || (Number(src.sentenceIndex) || 0) > 0;
+    if (everPlayed) base.levels[lvl].unlocked = true;
+    base.levels[lvl].lessons[0] = ls;
+    base.levels[lvl].score = ls.score;
+    base.levels[lvl].best = ls.best;
+    base.levels[lvl].graduated = levelGraduated(base, lvl);
+  }
+  return base;
+}
+
 // === LOGIC END ===
 
 // === DOM / GAME ===
 const appEl = document.getElementById('app');
 const levelBarEl = document.getElementById('level-bar');
+const lessonBarEl = document.getElementById('lesson-bar');
+const topicsListEl = document.getElementById('topics-list');
 const streakStatEl = document.getElementById('streak-stat');
 const goalStatEl = document.getElementById('goal-stat');
 const resetBtn = document.getElementById('reset-btn');
@@ -1845,7 +4833,11 @@ let saveData = createDefaultSave();
 let confirmAction = null;
 
 const state = {
+  mode: 'lesson',
   level: 'beginner',
+  lesson: 0,
+  topic: null,
+  order: [],
   sentenceIndex: 0,
   slots: [],
   tray: [],
@@ -1864,6 +4856,8 @@ const state = {
   over: false,
   won: false,
   everCompleted: false,
+  graduated: false,
+  lessonComplete: false,
   busy: false,
   awaitingNext: false,
   hintMove: null,
@@ -1969,46 +4963,6 @@ function speak(text, rate) {
 }
 
 // ---------- storage ----------
-function normalizeSave(raw) {
-  const base = createDefaultSave();
-  if (!raw || typeof raw !== 'object') return base;
-  if (LEVEL_ORDER.includes(raw.level)) base.level = raw.level;
-  if (typeof raw.coins === 'number' && !isNaN(raw.coins)) base.coins = Math.max(0, raw.coins);
-  if (Array.isArray(raw.badges)) base.badges = raw.badges.filter(b => BADGE_NAMES.includes(b));
-  if (typeof raw.dailyStreak === 'number' && !isNaN(raw.dailyStreak)) base.dailyStreak = Math.max(0, raw.dailyStreak);
-  if (typeof raw.lastPlayedDate === 'string') base.lastPlayedDate = raw.lastPlayedDate;
-  if (typeof raw.xpToday === 'number' && !isNaN(raw.xpToday)) base.xpToday = Math.max(0, raw.xpToday);
-  if (typeof raw.dailyGoalCount === 'number' && !isNaN(raw.dailyGoalCount)) base.dailyGoalCount = Math.max(0, raw.dailyGoalCount);
-  if (typeof raw.dailyGoalDate === 'string') base.dailyGoalDate = raw.dailyGoalDate;
-  if (typeof raw.lastHeartRefillDate === 'string') base.lastHeartRefillDate = raw.lastHeartRefillDate;
-  for (const lvl of LEVEL_ORDER) {
-    const src = raw.levels && raw.levels[lvl];
-    const dst = createDefaultLevelSave();
-    if (src && typeof src === 'object') {
-      const maxIdx = SENTENCES_BY_LEVEL[lvl].length - 1;
-      dst.sentenceIndex = Math.min(maxIdx, Math.max(0, Number(src.sentenceIndex) || 0));
-      dst.completed = Array.isArray(src.completed) ? Array.from(new Set(src.completed.filter(n => Number.isInteger(n) && n >= 0 && n <= maxIdx))).sort((a, b) => a - b) : [];
-      dst.missed = Array.isArray(src.missed) ? Array.from(new Set(src.missed.filter(n => Number.isInteger(n) && n >= 0 && n <= maxIdx))).sort((a, b) => a - b) : [];
-      dst.score = Math.max(0, Number(src.score) || 0);
-      dst.best = Math.max(0, Number(src.best) || 0);
-      dst.hearts = src.hearts === undefined ? 3 : Math.max(0, Math.min(3, Number(src.hearts)));
-      dst.hintsLeft = src.hintsLeft === undefined ? 3 : Math.max(0, Math.min(3, Number(src.hintsLeft)));
-      dst.streak = Math.max(0, Number(src.streak) || 0);
-      dst.wrongCountThisRun = Math.max(0, Number(src.wrongCountThisRun) || 0);
-      dst.won = !!src.won;
-      dst.over = !!src.over;
-      dst.everCompleted = !!src.everCompleted;
-      dst.slots = Array.isArray(src.slots) ? src.slots.slice() : [];
-      dst.tray = Array.isArray(src.tray) ? src.tray.slice() : [];
-      dst.awardedCounts = (src.awardedCounts && typeof src.awardedCounts === 'object') ? Object.assign({}, src.awardedCounts) : {};
-      dst.wrongTries = Math.max(0, Number(src.wrongTries) || 0);
-      dst.answerRevealed = !!src.answerRevealed;
-    }
-    base.levels[lvl] = dst;
-  }
-  return base;
-}
-
 function loadSaveRaw() {
   try {
     const str = localStorage.getItem(SAVE_KEY);
@@ -2020,44 +4974,76 @@ function loadSaveRaw() {
   }
 }
 
-function persistCurrentLevelToSave(overrideNextIndex) {
-  saveData.level = state.level;
-  saveData.coins = state.coins;
-  const lvlSave = saveData.levels[state.level] || createDefaultLevelSave();
-  lvlSave.missed = state.missedList.slice();
-  lvlSave.completed = state.completedList.slice();
-  lvlSave.best = state.best;
-  lvlSave.everCompleted = state.everCompleted;
-  if (!state.practiceMode) {
-    const sentences = levelSentences(state.level);
-    let nextIdx = overrideNextIndex;
-    if (nextIdx === undefined && state.awaitingNext && !state.won) {
-      nextIdx = Math.min(state.sentenceIndex + 1, sentences.length - 1);
-    }
-    if (nextIdx !== undefined) {
-      lvlSave.sentenceIndex = nextIdx;
-      lvlSave.slots = [];
-      lvlSave.tray = [];
-      lvlSave.awardedCounts = {};
-      lvlSave.wrongTries = 0;
-      lvlSave.answerRevealed = false;
-    } else {
-      lvlSave.sentenceIndex = state.sentenceIndex;
-      lvlSave.slots = state.slots.slice();
-      lvlSave.tray = state.tray.slice();
-      lvlSave.awardedCounts = Object.assign({}, state.awardedCounts);
-      lvlSave.wrongTries = state.wrongTries;
-      lvlSave.answerRevealed = state.answerRevealed;
-    }
-    lvlSave.score = state.score;
-    lvlSave.hearts = state.hearts;
-    lvlSave.hintsLeft = state.hintsLeft;
-    lvlSave.streak = state.streak;
-    lvlSave.wrongCountThisRun = state.wrongCountThisRun;
-    lvlSave.won = state.won;
-    lvlSave.over = state.over;
+function loadV2SaveRaw() {
+  try {
+    const str = localStorage.getItem(SAVE_KEY_V2);
+    if (!str) return null;
+    return JSON.parse(str);
+  } catch (e) {
+    return null;
   }
-  saveData.levels[state.level] = lvlSave;
+}
+
+function currentRunSave() {
+  if (state.mode === 'topic' && state.topic) {
+    return saveData.topics[state.topic] || createDefaultTopicSave();
+  }
+  const l = saveData.levels[state.level];
+  if (l && l.lessons) return l.lessons[state.lesson] || createDefaultLessonSave();
+  return createDefaultLessonSave();
+}
+
+function persistCurrentLevelToSave(overrideNextIndex) {
+  saveData.mode = state.mode;
+  saveData.level = state.level;
+  saveData.lesson = state.lesson;
+  saveData.topic = state.topic;
+  saveData.coins = state.coins;
+  const runSave = currentRunSave();
+  runSave.missed = state.missedList.slice();
+  runSave.completed = state.completedList.slice();
+  runSave.best = state.best;
+  runSave.everCompleted = state.everCompleted;
+  runSave.graduated = state.graduated;
+  runSave.lessonComplete = state.lessonComplete;
+  if (!state.practiceMode) {
+    let nextIdx = overrideNextIndex;
+    if (nextIdx === undefined && state.awaitingNext && !state.won && !state.lessonComplete) {
+      nextIdx = Math.min(state.sentenceIndex + 1, LESSON_SIZE - 1);
+    }
+    runSave.order = state.order.slice();
+    if (nextIdx !== undefined) {
+      runSave.sentenceIndex = nextIdx;
+      runSave.slots = [];
+      runSave.tray = [];
+      runSave.awardedCounts = {};
+      runSave.wrongTries = 0;
+      runSave.answerRevealed = false;
+    } else {
+      runSave.sentenceIndex = state.sentenceIndex;
+      runSave.slots = state.slots.slice();
+      runSave.tray = state.tray.slice();
+      runSave.awardedCounts = Object.assign({}, state.awardedCounts);
+      runSave.wrongTries = state.wrongTries;
+      runSave.answerRevealed = state.answerRevealed;
+    }
+    runSave.score = state.score;
+    runSave.hearts = state.hearts;
+    runSave.hintsLeft = state.hintsLeft;
+    runSave.streak = state.streak;
+    runSave.wrongCountThisRun = state.wrongCountThisRun;
+    runSave.won = state.won;
+    runSave.over = state.over;
+  }
+  if (state.mode === 'topic' && state.topic) {
+    saveData.topics[state.topic] = runSave;
+  } else {
+    saveData.levels[state.level].lessons[state.lesson] = runSave;
+    saveData.levels[state.level].score = state.score;
+    saveData.levels[state.level].best = state.best;
+    saveData.levels[state.level].lastLesson = state.lesson;
+    saveData.levels[state.level].graduated = levelGraduated(saveData, state.level);
+  }
 }
 
 function saveAll(overrideNextIndex) {
@@ -2068,12 +5054,33 @@ function saveAll(overrideNextIndex) {
 }
 
 // ---------- helpers ----------
-function levelSentences(lvl) {
-  return SENTENCES_BY_LEVEL[lvl || state.level] || SENTENCES_BY_LEVEL.beginner;
+function levelSentences(lvl, lesson) {
+  const l = lvl || state.level;
+  const ls = (lesson === undefined || lesson === null) ? state.lesson : lesson;
+  return lessonSentencesFor(l, ls);
+}
+function topicSentences() {
+  return topicSentencesFor(state.topic);
+}
+function runSentences() {
+  return state.mode === 'topic' ? topicSentences() : levelSentences();
+}
+function currentLocalIndex() {
+  if (state.practiceMode) {
+    return state.practiceQueue[Math.min(state.practicePos, state.practiceQueue.length - 1)];
+  }
+  if (Array.isArray(state.order) && state.order.length === LESSON_SIZE) {
+    return state.order[Math.min(state.sentenceIndex, LESSON_SIZE - 1)];
+  }
+  return Math.min(state.sentenceIndex, LESSON_SIZE - 1);
 }
 function currentSentence() {
-  const arr = levelSentences();
-  return arr[Math.min(state.sentenceIndex, arr.length - 1)];
+  const arr = runSentences();
+  return arr[Math.min(currentLocalIndex(), arr.length - 1)];
+}
+function currentDisplayNumber() {
+  if (state.mode === 'topic') return currentLocalIndex() + 1;
+  return state.lesson * LESSON_SIZE + currentLocalIndex() + 1;
 }
 function clearHint() {
   state.hintMove = null;
@@ -2095,8 +5102,36 @@ function escapeHtml(str) {
 function renderLevelButtons() {
   const btns = levelBarEl.querySelectorAll('.level-btn');
   btns.forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.level === state.level);
+    const lvl = btn.dataset.level;
+    const locked = !isLevelUnlocked(saveData, lvl);
+    btn.classList.toggle('active', lvl === state.level && state.mode === 'lesson');
+    btn.classList.toggle('locked', locked);
+    btn.textContent = locked ? '🔒 ' + LEVEL_LABELS[lvl] : LEVEL_LABELS[lvl];
   });
+  const lessonBtns = lessonBarEl.querySelectorAll('.lesson-btn');
+  lessonBtns.forEach(btn => {
+    const ls = Number(btn.dataset.lesson);
+    const locked = state.mode === 'lesson' ? !isLessonUnlocked(saveData, state.level, ls) : false;
+    const grad = lessonGraduated(saveData, state.level, ls);
+    btn.classList.toggle('active', state.mode === 'lesson' && ls === state.lesson);
+    btn.classList.toggle('locked', locked);
+    btn.textContent = (grad ? '✓ ' : '') + (locked ? '🔒 ' : '') + 'Lesson ' + (ls + 1);
+  });
+}
+
+function renderTopics() {
+  if (!topicsListEl) return;
+  topicsListEl.innerHTML = '';
+  for (const pack of TOPIC_ORDER) {
+    const t = saveData.topics[pack] || createDefaultTopicSave();
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'topic-btn' + (state.mode === 'topic' && state.topic === pack ? ' active' : '');
+    btn.dataset.topic = pack;
+    const done = t.graduated ? ' ✓ Complete' : '';
+    btn.innerHTML = '<span>' + escapeHtml(TOPIC_LABELS[pack]) + done + '</span><span class="topic-progress">' + (t.completed ? t.completed.length : 0) + ' / 20</span>';
+    topicsListEl.appendChild(btn);
+  }
 }
 
 function renderDailyBar() {
@@ -2156,11 +5191,18 @@ function updateHintUI() {
 }
 
 function updateProgressUI() {
-  const total = levelSentences().length;
+  if (state.mode === 'topic') {
+    if (state.practiceMode) {
+      progressEl.textContent = TOPIC_LABELS[state.topic] + ' · Practice ' + (state.practicePos + 1) + ' of ' + state.practiceQueue.length;
+    } else {
+      progressEl.textContent = TOPIC_LABELS[state.topic] + ' · Sentence ' + (state.sentenceIndex + 1) + ' of ' + LESSON_SIZE;
+    }
+    return;
+  }
   if (state.practiceMode) {
-    progressEl.textContent = LEVEL_LABELS[state.level] + ' · Practice ' + (state.practicePos + 1) + ' of ' + state.practiceQueue.length;
+    progressEl.textContent = LEVEL_LABELS[state.level] + ' Lesson ' + (state.lesson + 1) + ' · Practice ' + (state.practicePos + 1) + ' of ' + state.practiceQueue.length;
   } else {
-    progressEl.textContent = LEVEL_LABELS[state.level] + ' · Sentence ' + (state.sentenceIndex + 1) + ' of ' + total;
+    progressEl.textContent = LEVEL_LABELS[state.level] + ' · Lesson ' + (state.lesson + 1) + ' of 2 · Sentence ' + (state.sentenceIndex + 1) + ' of ' + LESSON_SIZE;
   }
 }
 
@@ -2212,14 +5254,13 @@ function renderGrammarBox() {
   if (state.practiceMode) {
     nextBtn.textContent = (state.practicePos + 1 >= state.practiceQueue.length) ? 'Finish Practice' : 'Next Mistake';
   } else {
-    const total = levelSentences().length;
-    nextBtn.textContent = (state.won || state.sentenceIndex + 1 >= total) ? 'See Results' : 'Next Sentence';
+    nextBtn.textContent = (state.won || state.lessonComplete || state.sentenceIndex + 1 >= LESSON_SIZE) ? 'See Results' : 'Next Sentence';
   }
   grammarBoxEl.hidden = false;
 }
 
 function renderGrammarNotes() {
-  const sentences = levelSentences();
+  const sentences = runSentences();
   const indices = state.completedList.slice().sort((a, b) => a - b);
   grammarNotesListEl.innerHTML = '';
   if (!indices.length) {
@@ -2233,9 +5274,10 @@ function renderGrammarNotes() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'note-card';
+    const displayNum = state.mode === 'topic' ? (idx + 1) : (state.lesson * LESSON_SIZE + idx + 1);
     btn.innerHTML =
-      '<div class="note-head"><span>' + (idx + 1) + '. ' + escapeHtml(s.en) + '</span><span class="note-speak">🔊 Hear</span></div>' +
-      '<div class="note-meta"><strong>' + escapeHtml(s.pattern) + '</strong> — ' + escapeHtml(s.explainEn) + '</div>' +
+      '<div class="note-head"><span>' + displayNum + '. ' + escapeHtml(s.en) + '</span><span class="note-speak">🔊 Hear</span></div>' +
+      '<div class="note-meta"><strong>' + escapeHtml(s.pattern) + '</strong>: ' + escapeHtml(s.explainEn) + '</div>' +
       '<div class="note-meta" lang="pt" translate="no">Portuguese: ' + escapeHtml(s.explainPt) + '</div>';
     btn.addEventListener('click', () => {
       initAudio();
@@ -2315,6 +5357,7 @@ function renderTray() {
 
 function render() {
   renderLevelButtons();
+  renderTopics();
   renderDailyBar();
   renderBadgesBar();
   updateScoreUI();
@@ -2618,8 +5661,20 @@ function checkRow() {
   }
 }
 
+function graduateCurrentRun() {
+  state.graduated = true;
+  state.won = true;
+  state.everCompleted = true;
+  state.lessonComplete = true;
+  if (state.mode === 'lesson') {
+    const idx = LEVEL_ORDER.indexOf(state.level);
+    if (state.lesson === 1 && idx >= 0 && idx + 1 < LEVEL_ORDER.length) {
+      saveData.levels[LEVEL_ORDER[idx + 1]].unlocked = true;
+    }
+  }
+}
+
 function onCorrectRow() {
-  const sentences = levelSentences();
   const todayStr = localDateString();
   state.busy = true;
   state.awaitingNext = true;
@@ -2639,17 +5694,19 @@ function onCorrectRow() {
     state.newBest = true;
   }
   if (state.practiceMode) {
-    removeMissedIndex(state.sentenceIndex);
+    removeMissedIndex(currentLocalIndex());
   } else {
-    addCompletedIndex(state.sentenceIndex);
-    if (state.sentenceIndex + 1 >= sentences.length || state.completedList.length >= sentences.length) {
-      state.won = true;
-      state.everCompleted = true;
+    addCompletedIndex(currentLocalIndex());
+    if (state.completedList.length >= LESSON_SIZE) {
+      state.lessonComplete = true;
+      if (state.missedList.length === 0) {
+        graduateCurrentRun();
+      }
     }
   }
   state.listenActive = true;
   recordDailyProgress(saveData, todayStr);
-  persistCurrentLevelToSave(!state.practiceMode && !state.won ? Math.min(state.sentenceIndex + 1, sentences.length - 1) : undefined);
+  persistCurrentLevelToSave(!state.practiceMode && !state.won && !state.lessonComplete ? Math.min(state.sentenceIndex + 1, LESSON_SIZE - 1) : undefined);
   evaluateBadges(saveData, state.level);
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
 
@@ -2672,12 +5729,15 @@ function advanceAfterCorrect() {
       exitPractice(true);
       return;
     }
-    startSentence(state.practiceQueue[state.practicePos]);
+    startSentence(state.practicePos);
     saveAll();
     return;
   }
-  const sentences = levelSentences();
-  if (state.won || state.sentenceIndex + 1 >= sentences.length) {
+  if (state.won) {
+    winGame();
+  } else if (state.lessonComplete) {
+    showLessonCompleteOverlay();
+  } else if (state.sentenceIndex + 1 >= LESSON_SIZE) {
     winGame();
   } else {
     startSentence(state.sentenceIndex + 1);
@@ -2690,7 +5750,7 @@ function onWrongRow() {
   state.wrongCountThisRun += 1;
   state.streak = 0;
   state.checkedWrong = true;
-  addMissedIndex(state.sentenceIndex);
+  addMissedIndex(currentLocalIndex());
   if (!state.practiceMode) {
     state.coins = Math.max(0, state.coins - 5);
     state.hearts = Math.max(0, state.hearts - 1);
@@ -2711,20 +5771,69 @@ function revealAnswer() {
   state.coins = Math.max(0, state.coins - 10);
   state.answerRevealed = true;
   state.wrongCountThisRun += 1;
-  addMissedIndex(state.sentenceIndex);
+  addMissedIndex(currentLocalIndex());
   state.listenActive = true;
   render();
   renderFeedback('wrong');
   saveAll();
 }
 
+function currentLocalIndexForPos(pos) {
+  if (Array.isArray(state.order) && state.order.length === LESSON_SIZE) {
+    return state.order[Math.min(pos, LESSON_SIZE - 1)];
+  }
+  return Math.min(pos, LESSON_SIZE - 1);
+}
+
+function startNewRun() {
+  const order = [];
+  for (let i = 0; i < LESSON_SIZE; i++) order.push(i);
+  state.order = shuffle(order, Math.random);
+  state.sentenceIndex = 0;
+  state.completedList = [];
+  state.missedList = [];
+  state.score = 0;
+  state.hearts = 3;
+  state.hintsLeft = 3;
+  state.streak = 0;
+  state.wrongCountThisRun = 0;
+  state.won = false;
+  state.over = false;
+  state.lessonComplete = false;
+  state.newBest = false;
+  startSentence(0);
+  saveAll();
+}
+
 function startSentence(index) {
-  const sentences = levelSentences();
-  if (index >= sentences.length) {
+  if (state.practiceMode) {
+    if (index >= state.practiceQueue.length) {
+      exitPractice(true);
+      return;
+    }
+    state.practicePos = index;
+    state.sentenceIndex = index;
+    const sentence = runSentences()[state.practiceQueue[index]];
+    state.slots = new Array(sentence.words.length).fill(null);
+    state.tray = buildTray(sentence.words, Math.random);
+    state.awardedCounts = {};
+    state.wrongTries = 0;
+    state.answerRevealed = false;
+    state.checkedWrong = false;
+    state.hintMove = null;
+    state.clearing = false;
+    state.listenActive = false;
+    state.awaitingNext = false;
+    state.busy = false;
+    renderFeedback('', '');
+    render();
+    return;
+  }
+  if (index >= LESSON_SIZE) {
     winGame();
     return;
   }
-  const sentence = sentences[index];
+  const sentence = runSentences()[currentLocalIndexForPos(index)];
   state.sentenceIndex = index;
   state.slots = new Array(sentence.words.length).fill(null);
   state.tray = buildTray(sentence.words, Math.random);
@@ -2741,49 +5850,55 @@ function startSentence(index) {
   render();
 }
 
-function loadLevelIntoState(lvl) {
-  state.level = LEVEL_ORDER.includes(lvl) ? lvl : 'beginner';
-  state.practiceMode = false;
-  state.practiceQueue = [];
-  state.practicePos = 0;
-  const lvlSave = saveData.levels[state.level] || createDefaultLevelSave();
-  const sentences = levelSentences(state.level);
+function loadRunIntoState(runSave, sentences) {
   state.coins = saveData.coins;
-  state.best = lvlSave.best || 0;
-  state.score = lvlSave.score || 0;
-  state.hearts = lvlSave.hearts === undefined ? 3 : lvlSave.hearts;
-  state.hintsLeft = lvlSave.hintsLeft === undefined ? 3 : lvlSave.hintsLeft;
-  state.streak = lvlSave.streak || 0;
-  state.completedList = (lvlSave.completed || []).slice();
-  state.missedList = (lvlSave.missed || []).slice();
-  state.wrongCountThisRun = lvlSave.wrongCountThisRun || 0;
-  state.won = !!lvlSave.won;
-  state.over = !!lvlSave.over;
-  state.everCompleted = !!lvlSave.everCompleted;
+  state.best = runSave.best || 0;
+  state.score = runSave.score || 0;
+  state.hearts = runSave.hearts === undefined ? 3 : runSave.hearts;
+  state.hintsLeft = runSave.hintsLeft === undefined ? 3 : runSave.hintsLeft;
+  state.streak = runSave.streak || 0;
+  state.completedList = (runSave.completed || []).slice();
+  state.missedList = (runSave.missed || []).slice();
+  state.wrongCountThisRun = runSave.wrongCountThisRun || 0;
+  state.won = !!runSave.won;
+  state.over = !!runSave.over;
+  state.everCompleted = !!runSave.everCompleted;
+  state.graduated = !!runSave.graduated;
+  state.lessonComplete = !!runSave.lessonComplete;
   state.newBest = false;
   state.clearing = false;
   state.awaitingNext = false;
   state.busy = false;
   state.hintMove = null;
   state.checkedWrong = false;
-
-  const idx = Math.min(Math.max(0, lvlSave.sentenceIndex || 0), sentences.length - 1);
-  const sentence = sentences[idx];
+  state.order = Array.isArray(runSave.order) && runSave.order.length === LESSON_SIZE ? runSave.order.slice() : null;
+  const idx = Math.min(Math.max(0, runSave.sentenceIndex || 0), LESSON_SIZE - 1);
+  const localIdx = state.order ? state.order[idx] : idx;
+  const sentence = sentences[localIdx];
   state.sentenceIndex = idx;
-  if (lvlSave.slots && lvlSave.slots.length === sentence.words.length && lvlSave.tray && (lvlSave.tray.length + lvlSave.slots.filter(Boolean).length === sentence.words.length)) {
-    state.slots = lvlSave.slots.slice();
-    state.tray = lvlSave.tray.slice();
-    state.awardedCounts = Object.assign({}, lvlSave.awardedCounts || {});
-    state.wrongTries = lvlSave.wrongTries || 0;
-    state.answerRevealed = !!lvlSave.answerRevealed;
+  if (runSave.slots && runSave.slots.length === sentence.words.length && runSave.tray && (runSave.tray.length + runSave.slots.filter(Boolean).length === sentence.words.length)) {
+    state.slots = runSave.slots.slice();
+    state.tray = runSave.tray.slice();
+    state.awardedCounts = Object.assign({}, runSave.awardedCounts || {});
+    state.wrongTries = runSave.wrongTries || 0;
+    state.answerRevealed = !!runSave.answerRevealed;
     state.listenActive = state.answerRevealed;
     renderFeedback(state.wrongTries > 0 ? 'wrong' : '', '');
     render();
-  } else {
+  } else if (runSave.completed.length > 0 || runSave.missed.length > 0 || idx > 0) {
+    if (!state.order) {
+      state.order = [];
+      for (let i = 0; i < LESSON_SIZE; i++) state.order.push(i);
+    }
     startSentence(idx);
+  } else {
+    startNewRun();
+    return;
   }
   if (state.won) {
     showOverlay(true);
+  } else if (state.lessonComplete) {
+    showLessonCompleteOverlay();
   } else if (state.over || state.hearts <= 0) {
     showOverlay(false);
   } else {
@@ -2791,17 +5906,53 @@ function loadLevelIntoState(lvl) {
   }
 }
 
+function loadLessonIntoState(lvl, lesson) {
+  state.mode = 'lesson';
+  state.level = LEVEL_ORDER.includes(lvl) ? lvl : 'beginner';
+  state.lesson = lesson === 1 ? 1 : 0;
+  state.topic = null;
+  state.practiceMode = false;
+  state.practiceQueue = [];
+  state.practicePos = 0;
+  const l = saveData.levels[state.level];
+  const runSave = (l && l.lessons && l.lessons[state.lesson]) || createDefaultLessonSave();
+  loadRunIntoState(runSave, lessonSentencesFor(state.level, state.lesson));
+}
+
+function loadTopicIntoState(pack) {
+  state.mode = 'topic';
+  state.topic = TOPIC_ORDER.includes(pack) ? pack : 'travel';
+  state.lesson = 0;
+  state.practiceMode = false;
+  state.practiceQueue = [];
+  state.practicePos = 0;
+  const runSave = (saveData.topics && saveData.topics[state.topic]) || createDefaultTopicSave();
+  loadRunIntoState(runSave, topicSentencesFor(state.topic));
+}
+
+function loadLevelIntoState(lvl) {
+  const level = LEVEL_ORDER.includes(lvl) ? lvl : 'beginner';
+  const lesson = (saveData.levels[level] && saveData.levels[level].lastLesson === 1) ? 1 : 0;
+  loadLessonIntoState(level, lesson);
+}
+
 function resetLevelRun(clearAllLevelProgress) {
-  const lvlSave = saveData.levels[state.level] || createDefaultLevelSave();
-  const bestKeep = clearAllLevelProgress ? 0 : lvlSave.best;
-  const everKeep = clearAllLevelProgress ? false : lvlSave.everCompleted;
-  const fresh = createDefaultLevelSave();
+  const runSave = currentRunSave();
+  const bestKeep = clearAllLevelProgress ? 0 : runSave.best;
+  const everKeep = clearAllLevelProgress ? false : runSave.everCompleted;
+  const graduatedKeep = runSave.graduated;
+  const fresh = createDefaultLessonSave();
   fresh.best = bestKeep;
   fresh.everCompleted = everKeep;
+  fresh.graduated = graduatedKeep;
   if (!clearAllLevelProgress) {
     fresh.missed = state.missedList.slice();
   }
-  saveData.levels[state.level] = fresh;
+  if (state.mode === 'topic' && state.topic) {
+    saveData.topics[state.topic] = fresh;
+  } else {
+    saveData.levels[state.level].lessons[state.lesson] = fresh;
+  }
   state.practiceMode = false;
   state.practiceQueue = [];
   state.practicePos = 0;
@@ -2816,14 +5967,16 @@ function resetLevelRun(clearAllLevelProgress) {
   state.over = false;
   state.won = false;
   state.everCompleted = fresh.everCompleted;
+  state.graduated = fresh.graduated;
+  state.lessonComplete = false;
   state.newBest = false;
   overlayEl.hidden = true;
-  startSentence(0);
-  saveAll();
+  startNewRun();
 }
 
 function switchLevel(newLevel) {
   if (!LEVEL_ORDER.includes(newLevel) || newLevel === state.level) return;
+  if (!isLevelUnlocked(saveData, newLevel)) return;
   saveAll();
   if (state.practiceMode) {
     state.practiceMode = false;
@@ -2834,7 +5987,39 @@ function switchLevel(newLevel) {
   grammarBoxEl.hidden = true;
   overlayEl.hidden = true;
   overlayLevelPickerEl.hidden = true;
-  loadLevelIntoState(newLevel);
+  loadLessonIntoState(newLevel, (saveData.levels[newLevel] && saveData.levels[newLevel].lastLesson === 1) ? 1 : 0);
+  saveAll();
+}
+
+function switchLesson(lesson) {
+  if (lesson !== 0 && lesson !== 1) return;
+  if (state.mode === 'lesson' && lesson === state.lesson) return;
+  if (!isLessonUnlocked(saveData, state.level, lesson)) return;
+  saveAll();
+  if (state.practiceMode) {
+    state.practiceMode = false;
+    state.practiceQueue = [];
+  }
+  state.awaitingNext = false;
+  state.busy = false;
+  grammarBoxEl.hidden = true;
+  overlayEl.hidden = true;
+  loadLessonIntoState(state.level, lesson);
+  saveAll();
+}
+
+function switchTopic(pack) {
+  if (!TOPIC_ORDER.includes(pack)) return;
+  saveAll();
+  if (state.practiceMode) {
+    state.practiceMode = false;
+    state.practiceQueue = [];
+  }
+  state.awaitingNext = false;
+  state.busy = false;
+  grammarBoxEl.hidden = true;
+  overlayEl.hidden = true;
+  loadTopicIntoState(pack);
   saveAll();
 }
 
@@ -2846,20 +6031,28 @@ function startPractice() {
   state.practicePos = 0;
   state.over = false;
   state.busy = false;
-  startSentence(state.practiceQueue[0]);
+  startSentence(0);
 }
 
 function exitPractice(completedAll) {
   state.practiceMode = false;
   state.practiceQueue = [];
   state.practicePos = 0;
+  if (state.lessonComplete && state.missedList.length === 0 && !state.graduated) {
+    graduateCurrentRun();
+    persistCurrentLevelToSave();
+    evaluateBadges(saveData, state.level);
+    saveAll();
+  }
+  if (state.mode === 'topic') {
+    loadTopicIntoState(state.topic);
+  } else {
+    loadLessonIntoState(state.level, state.lesson);
+  }
   if (completedAll) {
-    loadLevelIntoState(state.level);
-    if (!state.won && !state.over) {
+    if (!state.won && !state.over && !state.lessonComplete) {
       feedbackEl.innerHTML = '<div class="fb-correct">Practice complete!</div><div class="fb-sentence">All missed sentences cleared.</div>';
     }
-  } else {
-    loadLevelIntoState(state.level);
   }
   saveAll();
 }
@@ -2875,6 +6068,8 @@ function winGame() {
   state.won = true;
   state.over = true;
   state.everCompleted = true;
+  state.graduated = true;
+  state.lessonComplete = true;
   persistCurrentLevelToSave();
   evaluateBadges(saveData, state.level);
   saveAll();
@@ -2882,14 +6077,24 @@ function winGame() {
   showOverlay(true);
 }
 
-function showOverlay(won) {
-  const sentences = levelSentences();
-  overlayTitleEl.textContent = won ? 'You did it!' : 'Game Over';
+function showLessonCompleteOverlay() {
+  state.over = true;
+  persistCurrentLevelToSave();
+  saveAll();
+  showOverlay(false, true);
+}
+
+function showOverlay(won, lessonComplete) {
+  const sentences = runSentences();
+  overlayTitleEl.textContent = won ? 'You did it!' : (lessonComplete ? 'Lesson Complete' : 'Game Over');
+  if (lessonComplete && !won) {
+    finalSentencesEl.textContent = state.completedList.length + ' / ' + LESSON_SIZE;
+  }
   newBestEl.hidden = !state.newBest;
   finalScoreEl.textContent = state.score;
   finalBestEl.textContent = state.best;
   finalCoinsEl.textContent = state.coins;
-  finalSentencesEl.textContent = state.completedList.length + ' / ' + sentences.length;
+  finalSentencesEl.textContent = state.completedList.length + ' / ' + LESSON_SIZE;
 
   const earned = saveData.badges || [];
   if (won && earned.length) {
@@ -2954,11 +6159,26 @@ levelBarEl.addEventListener('click', (e) => {
   switchLevel(btn.dataset.level);
 });
 
+lessonBarEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('.lesson-btn');
+  if (!btn || btn.dataset.lesson === undefined) return;
+  initAudio();
+  switchLesson(Number(btn.dataset.lesson));
+});
+
+topicsListEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('.topic-btn');
+  if (!btn || !btn.dataset.topic) return;
+  initAudio();
+  switchTopic(btn.dataset.topic);
+});
+
 resetBtn.addEventListener('click', () => {
+  const label = state.mode === 'topic' ? TOPIC_LABELS[state.topic] : LEVEL_LABELS[state.level] + ' Lesson ' + (state.lesson + 1);
   openConfirm(
-    'Reset ' + LEVEL_LABELS[state.level] + '?',
-    'Start ' + LEVEL_LABELS[state.level] + ' over from Sentence 1? Other levels and your coins will stay saved.',
-    'Yes, Reset Level',
+    'Reset ' + label + '?',
+    'Start ' + label + ' over from Sentence 1? Other lessons and your coins will stay saved.',
+    'Yes, Reset',
     () => resetLevelRun(true)
   );
 });
@@ -2966,7 +6186,11 @@ resetBtn.addEventListener('click', () => {
 continueBtn.addEventListener('click', () => {
   initAudio();
   continueOverlayEl.hidden = true;
-  loadLevelIntoState(saveData.level);
+  if (saveData.mode === 'topic' && saveData.topic) {
+    loadTopicIntoState(saveData.topic);
+  } else {
+    loadLessonIntoState(saveData.level, saveData.lesson);
+  }
 });
 
 startOverBtn.addEventListener('click', () => {
@@ -2976,7 +6200,14 @@ startOverBtn.addEventListener('click', () => {
     'Yes, Start Over',
     () => {
       continueOverlayEl.hidden = true;
-      state.level = saveData.level;
+      if (saveData.mode === 'topic' && saveData.topic) {
+        state.mode = 'topic';
+        state.topic = saveData.topic;
+      } else {
+        state.mode = 'lesson';
+        state.level = saveData.level;
+        state.lesson = saveData.lesson;
+      }
       resetLevelRun(true);
     }
   );
@@ -3010,8 +6241,30 @@ exitPracticeBtn.addEventListener('click', () => {
 
 againBtn.addEventListener('click', () => {
   overlayEl.hidden = true;
-  resetLevelRun(false);
+  if (state.mode === 'topic') {
+    resetLevelRun(false);
+  } else {
+    const next = nextLessonToPlay();
+    if (next) {
+      loadLessonIntoState(next.level, next.lesson);
+      saveAll();
+    } else {
+      resetLevelRun(false);
+    }
+  }
 });
+
+function nextLessonToPlay() {
+  if (state.mode !== 'lesson') return null;
+  if (state.lesson === 0 && isLessonUnlocked(saveData, state.level, 1)) {
+    return { level: state.level, lesson: 1 };
+  }
+  const idx = LEVEL_ORDER.indexOf(state.level);
+  if (state.lesson === 1 && idx >= 0 && idx + 1 < LEVEL_ORDER.length && isLevelUnlocked(saveData, LEVEL_ORDER[idx + 1])) {
+    return { level: LEVEL_ORDER[idx + 1], lesson: 0 };
+  }
+  return null;
+}
 
 chooseLevelBtn.addEventListener('click', () => {
   overlayLevelPickerEl.hidden = !overlayLevelPickerEl.hidden;
@@ -3066,15 +6319,41 @@ function init() {
     saveData = existing;
     syncDailyState(saveData, todayStr);
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
-    loadLevelIntoState(saveData.level);
-    overlayEl.hidden = true;
-    continueMsgEl.textContent = continuePromptText(saveData);
-    continueOverlayEl.hidden = false;
-  } else {
-    saveData = createDefaultSave();
-    syncDailyState(saveData, todayStr);
-    loadLevelIntoState('beginner');
+    if (saveData.mode === 'topic' && saveData.topic) {
+      loadTopicIntoState(saveData.topic);
+    } else {
+      loadLessonIntoState(saveData.level, saveData.lesson);
+    }
+    const runSave = currentRunSave();
+    const hasProgress = runSave.sentenceIndex > 0 || runSave.completed.length > 0 || runSave.missed.length > 0 || (runSave.slots && runSave.slots.some(Boolean));
+    if (hasProgress && !state.won && !state.lessonComplete) {
+      overlayEl.hidden = true;
+      continueMsgEl.textContent = continuePromptText(saveData);
+      continueOverlayEl.hidden = false;
+    } else {
+      overlayEl.hidden = true;
+      continueOverlayEl.hidden = true;
+    }
+    return;
   }
+  const v2raw = loadV2SaveRaw();
+  if (v2raw) {
+    saveData = migrateV2Save(v2raw);
+    syncDailyState(saveData, todayStr);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+    loadLessonIntoState(saveData.level, 0);
+    const runSave = currentRunSave();
+    const hasProgress = runSave.sentenceIndex > 0 || runSave.completed.length > 0 || runSave.missed.length > 0;
+    if (hasProgress && !state.won && !state.lessonComplete) {
+      overlayEl.hidden = true;
+      continueMsgEl.textContent = continuePromptText(saveData);
+      continueOverlayEl.hidden = false;
+    }
+    return;
+  }
+  saveData = createDefaultSave();
+  syncDailyState(saveData, todayStr);
+  loadLessonIntoState('beginner', 0);
 }
 init();
 </script>
