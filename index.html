@@ -4517,7 +4517,7 @@ function createDefaultSave() {
       score: 0,
       best: 0,
       graduated: false,
-      unlocked: lvl === 'beginner',
+      unlocked: true,
       lastLesson: 0,
       lessons: [createDefaultLessonSave(), createDefaultLessonSave()]
     };
@@ -4556,13 +4556,8 @@ function levelGraduated(save, lvl) {
 }
 
 function isLessonUnlocked(save, lvl, lesson) {
-  if (lvl === 'beginner' && lesson === 0) return true;
   if (lesson === 1) return lessonGraduated(save, lvl, 0);
-  const l = save.levels[lvl];
-  if (l && l.unlocked) return true;
-  const prev = LEVEL_ORDER[LEVEL_ORDER.indexOf(lvl) - 1];
-  if (!prev) return false;
-  return levelGraduated(save, prev);
+  return true;
 }
 
 function isLevelUnlocked(save, lvl) {
@@ -4700,7 +4695,7 @@ function normalizeSave(raw) {
       base.levels[lvl].lessons = [normalizeLessonSave(src.lessons[0]), normalizeLessonSave(src.lessons[1])];
       base.levels[lvl].score = Math.max(0, Number(src.score) || 0);
       base.levels[lvl].best = Math.max(0, Number(src.best) || 0);
-      base.levels[lvl].unlocked = !!src.unlocked || lvl === 'beginner';
+      base.levels[lvl].unlocked = true;
       base.levels[lvl].lastLesson = src.lastLesson === 1 ? 1 : 0;
       base.levels[lvl].graduated = levelGraduated(base, lvl);
     }
